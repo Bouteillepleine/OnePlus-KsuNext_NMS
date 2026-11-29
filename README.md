@@ -187,6 +187,8 @@ log lists the result per CVE.
 | `android13-5.15` | 11, 12R, Open, Nord CE4, Ace 2 Pro, Ace 3 |
 | `android12-5.10` | 10 Pro, 11R, Nord 3, Ace 2, Ace 2V, Pad (MT6983) |
 
+A kernel ZIP is named `AK3_<device>_<GKI branch>-<kernel version>_<root>_<root build>_NMS_<NoMount version>.zip`, for example `AK3_OP15_android16-6.12.69_KSUN_33749_NMS_1.36.8.zip`.
+
 The builds cover OxygenOS and ColorOS 16 and 17. `android16-6.12` is the GKI branch, not the OS version.
 
 Each release's `00_DOWNLOADS.md` lists every ZIP with its SHA256.
