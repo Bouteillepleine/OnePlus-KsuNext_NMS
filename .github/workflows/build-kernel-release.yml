@@ -101,7 +101,7 @@ on:
         description: 'Enable ADIOS I/O scheduler support (5.10/5.15/6.1/6.6/6.12 kernels)'
         required: false
         type: boolean
-        default: false
+        default: true
       enable_bore:
         description: 'Apply the KMI-safe BORE scheduler (6.12/6.6/6.1/5.15/5.10). ON by default.'
         required: false
