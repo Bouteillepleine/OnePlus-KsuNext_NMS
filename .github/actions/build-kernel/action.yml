@@ -3142,6 +3142,84 @@ runs:
         path: ${{ github.workspace }}/inte_overlay_out/inte_${{ env.ANDROID_VER }}-${{ env.KERNEL_VER }}.ko
         if-no-files-found: error
 
+    - name: Build Re-Kernel KSU module
+      id: build_rekernel
+      continue-on-error: true
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "::group::Build Re-Kernel KSU module"
+        REKERNEL_SHA=ac08296174d7fb2801c0eee1084f067a34f8a0fe
+        SRC="$RUNNER_TEMP/rekernel_src"
+        WORK="$RUNNER_TEMP/rekernel_build"
+        rm -rf "$SRC" "$WORK"
+        git init -q "$SRC"
+        git -C "$SRC" fetch -q --depth 1 https://github.com/Sakion-Team/Re-Kernel.git "$REKERNEL_SHA"
+        git -C "$SRC" checkout -q FETCH_HEAD
+        cp -a "$SRC/LKM-Source" "$WORK"
+        echo 'ccflags-y += -I$(srctree)/drivers/android' >> "$WORK/Makefile"
+        export LLVM=1 LLVM_IAS=1
+        export ARCH=arm64 SUBARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
+        export AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip
+        export PAHOLE="$KERNEL_PLATFORM_FOLDER/prebuilts/kernel-build-tools/linux-x86/bin/pahole"
+        WRAP="$COMMON_KERNEL_FOLDER/ld-wrapper"
+        OUT="$COMMON_KERNEL_FOLDER/out"
+        if [ -s "$OUT/Module.symvers" ]; then
+          make LD="$WRAP" HOSTLD="$WRAP" -C "$COMMON_KERNEL_FOLDER" O="$OUT" M="$WORK" \
+            REKERNEL_VERSION="11.7-${REKERNEL_SHA:0:7}" modules
+        else
+          make LD="$WRAP" HOSTLD="$WRAP" -C "$COMMON_KERNEL_FOLDER" O="$OUT" modules_prepare
+          make LD="$WRAP" HOSTLD="$WRAP" -C "$COMMON_KERNEL_FOLDER" O="$OUT" M="$WORK" \
+            KBUILD_EXTRA_SYMBOLS="$OUT/vmlinux.symvers" REKERNEL_VERSION="11.7-${REKERNEL_SHA:0:7}" modules
+        fi
+        [ -f "$WORK/rekernel.ko" ] || { echo "::error::rekernel.ko was not produced"; exit 1; }
+        llvm-strip --strip-debug "$WORK/rekernel.ko"
+        KREL="$(cat "$OUT/include/config/kernel.release")"
+
+        MOD="$RUNNER_TEMP/rekernel_module"
+        rm -rf "$MOD"; mkdir -p "$MOD"
+        cp "$WORK/rekernel.ko" "$MOD/"
+        printf '%s\n' "$KREL" > "$MOD/kernel.release"
+        cat > "$MOD/module.prop" <<EOF
+        id=rekernel
+        name=Re-Kernel
+        version=v11.7-${REKERNEL_SHA:0:7}
+        versionCode=117
+        author=Sakion-Team, packaged by Bouteillepleine
+        description=Wakes frozen apps on binder, signal and network events for app freezers (NoActive, Freezeit...). Built for ${KREL}
+        EOF
+        cat > "$MOD/customize.sh" <<'EOF'
+        want="$(cat "$MODPATH/kernel.release")"
+        ui_print "- Built for: $want"
+        ui_print "- Running:   $(uname -r)"
+        [ "$(uname -r)" = "$want" ] || ui_print "! Kernel differs: rekernel.ko will likely refuse to load"
+        set_perm "$MODPATH/rekernel.ko" 0 0 0644
+        EOF
+        cat > "$MOD/service.sh" <<'EOF'
+        #!/system/bin/sh
+        MODDIR=${0%/*}
+        grep -q '^rekernel ' /proc/modules || insmod "$MODDIR/rekernel.ko"
+        EOF
+
+        RK_ZIP="ReKernel_${OP_MODEL}_${ANDROID_VER}-${KERNEL_VER}.zip"
+        OUT_DIR="$GITHUB_WORKSPACE/rekernel_out"
+        mkdir -p "$OUT_DIR"
+        (cd "$MOD" && zip -qr9 "$OUT_DIR/$RK_ZIP" .)
+        echo "RK_ZIP=$RK_ZIP" >> "$GITHUB_ENV"
+        modinfo "$WORK/rekernel.ko" 2>/dev/null | grep -E '^(vermagic|depends)' || true
+        echo "✅ $RK_ZIP ($(stat -c%s "$OUT_DIR/$RK_ZIP") bytes)"
+        echo "::endgroup::"
+
+    - name: Upload Re-Kernel KSU module
+      if: ${{ steps.build_rekernel.outcome == 'success' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.RK_ZIP }}
+        path: ${{ github.workspace }}/rekernel_out/${{ env.RK_ZIP }}
+        archive: false
+        compression-level: 0
+        retention-days: 7
+
     - name: 📊 ccache Post-Build Statistics
       id: ccache_stats
       if: ${{ success() && (inputs.clean == false || inputs.clean == 'false') }}
