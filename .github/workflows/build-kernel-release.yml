@@ -1241,7 +1241,7 @@ jobs:
             RK_STATE="❌"
           fi
           if [ "${{ inputs.debug }}" = "true" ]; then
-            DBG_STATE="✅ · \`debug_<device>_<OS>.zip\` per device in the Assets (vmlinux, System.map, Module.symvers)"
+            DBG_STATE="✅ · \`debug_<device>.zip\` per device in the Assets (vmlinux, System.map, Module.symvers)"
           else
             DBG_STATE="❌"
           fi

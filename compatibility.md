@@ -2,6 +2,9 @@
 
 ## 0. Picking the right ZIP
 
+A kernel ZIP is named `AK3_<device>_<GKI branch>-<kernel version>_<root>_<root build>_NMS_<NoMount version>.zip`,
+for example `AK3_OP15_android16-6.12.69_KSUN_33749_NMS_1.36.8.zip`.
+
 Run `uname -r` on the device and match the **whole** string, field for field, against the
 `uname -r` column of the release you are downloading from:
 
@@ -19,9 +22,9 @@ The sublevel on its own is **not** enough. On the OnePlus 15 every 6.12 ZIP read
 
 | ZIP | `uname -r` | OxygenOS build |
 |---|---|---|
-| `...android16-6.12.23...` | `6.12.23-android16-5-...` | 16.0.10.500 |
-| `...android16-6.12.58...` | `6.12.58-android16-6-...` | 16.0.10.601 |
-| `...android16-6.12.69...` | `6.12.69-android16-6-...` | 17.0.0.105 |
+| `AK3_OP15_android16-6.12.23_...` | `6.12.23-android16-5-...` | 16.0.10.500 |
+| `AK3_OP15_android16-6.12.58_...` | `6.12.58-android16-6-...` | 16.0.10.601 |
+| `AK3_OP15_android16-6.12.69_...` | `6.12.69-android16-6-...` | 17.0.0.105 |
 
 OnePlus crossed KMI generation 5 -> 6 at 16.0.10.601, and every vendor module is
 `modversions`, so a ZIP from the wrong side of that line loads none of them and the device
