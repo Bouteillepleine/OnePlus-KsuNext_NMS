@@ -1,7 +1,7 @@
 {
   "model": "OP12-6.1.118",
   "soc": "pineapple",
-  "branch": "wild/sm8650",
+  "branch": "nms/sm8650",
   "manifest": "oneplus_12_6.1.118_w.xml",
   "android_version": "android14",
   "kernel_version": "6.1",

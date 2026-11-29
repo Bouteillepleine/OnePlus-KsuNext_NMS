@@ -1,7 +1,7 @@
 {
   "model": "OP-TURBO-6",
   "soc": "sm8sg4",
-  "branch": "wild/sm8735",
+  "branch": "nms/sm8735",
   "manifest": "oneplus_turbo_6_w.xml",
   "android_version": "android15",
   "kernel_version": "6.6",

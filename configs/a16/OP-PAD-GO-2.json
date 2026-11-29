@@ -1,7 +1,7 @@
 {
   "model": "OP-PAD-GO-2",
   "soc": "dimensity7300ultra",
-  "branch": "wild/mt6878",
+  "branch": "nms/mt6878",
   "manifest": "oneplus_pad_go_2_mt6878_w.xml",
   "android_version": "android14",
   "kernel_version": "6.1",

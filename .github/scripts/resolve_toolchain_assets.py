@@ -144,7 +144,7 @@ def fetch_manifest(cfg, manifests_dir, dest):
         )
         return
 
-    if branch.startswith("wild/"):
+    if branch.startswith("nms/"):
         local_manifest = Path(manifests_dir) / os_version / manifest
         print(f"[{model}] Using local manifest: {local_manifest}", file=sys.stderr)
         if not local_manifest.exists():

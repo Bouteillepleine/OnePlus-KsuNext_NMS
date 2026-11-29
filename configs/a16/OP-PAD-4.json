@@ -1,7 +1,7 @@
 {
   "model": "OP-PAD-4",
   "soc": "canoe",
-  "branch": "wild/sm8850",
+  "branch": "nms/sm8850",
   "manifest": "oneplus_pad_4_w.xml",
   "android_version": "android16",
   "kernel_version": "6.12",

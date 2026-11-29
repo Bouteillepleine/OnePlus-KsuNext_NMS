@@ -1,7 +1,7 @@
 {
   "model": "OP-NORD-CE6",
   "soc": "vulcano",
-  "branch": "wild/sm7635",
+  "branch": "nms/sm7635",
   "manifest": "oneplus_nord_ce6_w.xml",
   "android_version": "android14",
   "kernel_version": "6.1",

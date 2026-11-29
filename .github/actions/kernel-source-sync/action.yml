@@ -24,7 +24,7 @@ runs:
         # Download and Prepare Manifest
         if [[ "$OP_MANIFEST" == https://* ]]; then
           curl --fail --show-error --location --proto '=https' "$OP_MANIFEST" -o manifest.xml
-        elif [[ "$OP_BRANCH" == wild/* ]]; then
+        elif [[ "$OP_BRANCH" == nms/* ]]; then
           cp "../manifests/$(echo "$OP_OS_VERSION" | tr '[:upper:]' '[:lower:]')/$OP_MANIFEST" manifest.xml
         else
           curl --fail --show-error --location --proto '=https' "https://raw.githubusercontent.com/OnePlusOSS/kernel_manifest/refs/heads/$OP_BRANCH/$OP_MANIFEST" -o manifest.xml

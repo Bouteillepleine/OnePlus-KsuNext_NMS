@@ -1,7 +1,7 @@
 {
   "model": "OP-NORD-CE-5",
   "soc": "dimensity_83xx",
-  "branch": "wild/mt6897",
+  "branch": "nms/mt6897",
   "manifest": "oneplus_nord_ce5_w.xml",
   "android_version": "android14",
   "kernel_version": "6.1",

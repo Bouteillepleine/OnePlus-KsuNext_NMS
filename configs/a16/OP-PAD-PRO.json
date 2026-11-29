@@ -1,7 +1,7 @@
 {
   "model": "OP-PAD-PRO",
   "soc": "pineapple",
-  "branch": "wild/sm8650",
+  "branch": "nms/sm8650",
   "manifest": "oneplus_pad_pro_w.xml",
   "android_version": "android14",
   "kernel_version": "6.1",

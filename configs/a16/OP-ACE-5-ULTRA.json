@@ -1,7 +1,7 @@
 {
   "model": "OP-ACE-5-ULTRA",
   "soc": "dimensity9400",
-  "branch": "wild/mt6991",
+  "branch": "nms/mt6991",
   "manifest": "oneplus_ace5_ultra_w.xml",
   "android_version": "android15",
   "kernel_version": "6.6",

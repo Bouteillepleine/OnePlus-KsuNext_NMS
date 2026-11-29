@@ -1027,7 +1027,7 @@ runs:
         echo "::group::Drop the unbuildable wl2868c regulator"
         set -euo pipefail
         case "$OP_BRANCH" in
-          wild/mt6835)
+          nms/mt6835)
             mk="$COMMON_KERNEL_FOLDER/drivers/regulator/Makefile"
             if [ -f "$mk" ] && grep -q 'wl2868c-regulator\.o' "$mk"; then
               sed -i '/wl2868c-regulator\.o/d' "$mk"
@@ -1944,13 +1944,13 @@ runs:
         
         echo "Applying patch to enable SYSVIPC without breaking ABI"
         case "$OP_BRANCH" in
-          wild/sm8850|wild/sm8845)
+          nms/sm8850|nms/sm8845)
             patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/droidspaces/fix_sysvipc_kabi_a16-6.12.patch"
             ;;
-          wild/sm8550|wild/sm7550)
+          nms/sm8550|nms/sm7550)
             patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/droidspaces/fix_sysvipc_kabi_1_2_3.patch"
             ;;
-          wild/sm8450|wild/sm8475|wild/mt6895|wild/mt6983|wild/mt6789)
+          nms/sm8450|nms/sm8475|nms/mt6895|nms/mt6983|nms/mt6789)
             if [ "$ANDROID_VER" = "android12" ] && [ "$KERNEL_VER" = "5.10" ]; then
               patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/droidspaces/fix_sysvipc_kabi_bypass_a16-6.12_below.patch"
               patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/droidspaces/fix_abi_padding_for_posix_mqueue.patch"
@@ -2730,7 +2730,7 @@ runs:
         
         make LD="$COMMON_KERNEL_FOLDER/ld-wrapper" HOSTLD="$COMMON_KERNEL_FOLDER/ld-wrapper" O="$OUT" gki_defconfig
         
-        LOCAL_LOCALVERSION="${CUSTOM_LOCALVERSION:--OP-WILD}"
+        LOCAL_LOCALVERSION="${CUSTOM_LOCALVERSION:-}"
         if [ -n "${LOCAL_LOCALVERSION:-}" ]; then
           scripts/config --file "$OUT/.config" --set-str LOCALVERSION "${LOCAL_LOCALVERSION}"
           scripts/config --file "$OUT/.config" -d LOCALVERSION_AUTO || true
@@ -2746,7 +2746,7 @@ runs:
         fi
         
         case "$OP_BRANCH" in
-          wild/sm8750|wild/sm8850|wild/sm8845)
+          nms/sm8750|nms/sm8850|nms/sm8845)
             if echo 'int main(void){return 0;}' | clang -mcpu=oryon-1 --target=aarch64-linux-gnu -fsyntax-only -x c - >/dev/null 2>&1; then
               KCFLAGS_EXTRA="-mcpu=oryon-1 ${KCFLAGS_EXTRA}"
               echo "🧠 -mcpu=oryon-1 enabled for $OP_BRANCH"
@@ -2762,7 +2762,7 @@ runs:
         MLGO_ROUTE=none
         if [ "${{ inputs.enable_mlgo }}" = false ]; then
           echo "   MLGO regalloc advisor off: enable_mlgo=false"
-        elif [ "$OP_BRANCH" = "wild/mt6993" ]; then
+        elif [ "$OP_BRANCH" = "nms/mt6993" ]; then
           echo "   MLGO regalloc advisor skipped on $OP_BRANCH"
         else
           MLGO_PROBE="${RUNNER_TEMP:-/tmp}/mlgo_probe.c"
@@ -2845,7 +2845,7 @@ runs:
           AFDO_BRANCH=disabled
         fi
         case "$AFDO_BRANCH" in
-          wild/sm8750|wild/sm8850|wild/sm8845)
+          nms/sm8750|nms/sm8850|nms/sm8845)
             for p in "$COMMON_KERNEL_FOLDER/gki/aarch64/afdo/kernel.afdo" "$COMMON_KERNEL_FOLDER/android/gki/aarch64/afdo/kernel.afdo"; do
               if [ -f "$p" ]; then AFDO_PROFILE="$p"; break; fi
             done
