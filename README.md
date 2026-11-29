@@ -73,6 +73,7 @@ NoMount redirects files inside the VFS instead, per inode and per app UID, with 
 | WireGuard | ✅ | ✅ | ✅ | ✅ | ✅ |
 | IP sets, IPv6 NAT, TTL target | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Unicode fix | ✅ | ✅ | ✅ | ✅ | ✅ |
+| KMI check vs stock | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BBG LSM | ✅ | ✅ | ✅ | ✅ | ⚙️ |
 | HMBIRD scheduler | – | – | – | ✅ | ☑️ |
 | AutoFDO | – | – | – | ☑️ | ☑️ |
@@ -85,6 +86,7 @@ NoMount redirects files inside the VFS instead, per inode and per app UID, with 
 
 - AutoFDO: SM8750, SM8850 and SM8845 builds, with the AOSP profile matched to the kernel sublevel.
 - MLGO: where the device's clang ships the model.
+- KMI check: each build compares its exported symbol CRCs with the stock kernel's GKI ABI, so a change that would stop vendor modules from loading shows up in the build summary.
 - HMBIRD: patched in on 6.6. On 6.12 the stock sched_ext version is kept on devices that ship it.
 - BORE and ADIOS can be switched off at runtime: `sched_bore` in `/proc/sys/kernel`, or write `mq-deadline` to `/sys/block/<dev>/queue/scheduler`.
 

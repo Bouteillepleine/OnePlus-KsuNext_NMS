@@ -1407,6 +1407,7 @@ jobs:
           | **BORE scheduler** | $BORE_STATE |
           | **Codegen** | AutoFDO + MLGO wherever the tree ships a profile and the toolchain carries the model |
           | **CVE backports** | ${CVE_COUNT:-n/a} critical fixes from \`kernel_patches/common/cve\` @ \`${{ inputs.patches_ref || 'main' }}\` |
+          | **KMI check** | every device build compares its exported symbol CRCs with the stock GKI ABI, result in that build's summary |
           | **Hiding stack** | NoMount $NOMOUNT_VERSION${SUSFS_VER:+ + SUSFS $SUSFS_VER} |
           | **Re-Kernel module** | $RK_STATE |
           | **Debug artifacts** | $DBG_STATE |
