@@ -252,6 +252,8 @@ Actions → Build and Release OnePlus Kernels → Run workflow. Root option:
 - [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/OnePlus_KernelSU_SUSFS), the build framework this is forked from
 - [OnePlusOSS](https://github.com/OnePlusOSS), kernel source
 - [BORE](https://github.com/firelzrd/bore-scheduler) and [ADIOS](https://github.com/firelzrd/adios) by Masahito Suzuki (firelzrd)
+- [NTSync](https://docs.kernel.org/userspace-api/ntsync.html) by Elizabeth Figura (CodeWeavers), Android backport by [luigimak](https://github.com/luigimak)
+- [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) by Ravindu Deshan (ravindu644), KMI-safe SYSVIPC patches by [nullptr-t-oss](https://github.com/nullptr-t-oss) and [lateautumn233](https://github.com/lateautumn233)
 - [Re-Kernel](https://github.com/Sakion-Team/Re-Kernel) by Sakion Team
 - Community testers and contributors
 
