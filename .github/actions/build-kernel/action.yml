@@ -3194,8 +3194,8 @@ runs:
         name=Re-Kernel
         version=v11.7-${REKERNEL_SHA:0:7}
         versionCode=117
-        author=Sakion-Team, packaged by Bouteillepleine
-        description=Wakes frozen apps on binder, signal and network events for app freezers (NoActive, Freezeit...). Built for ${KREL}
+        author=XxxY
+        description=[Re-Kernel: ⏳ reboot] Wakes frozen apps for NoActive / Freezeit
         EOF
         cat > "$MOD/customize.sh" <<'EOF'
         want="$(cat "$MODPATH/kernel.release")"
@@ -3208,6 +3208,11 @@ runs:
         #!/system/bin/sh
         MODDIR=${0%/*}
         grep -q '^rekernel ' /proc/modules || insmod "$MODDIR/rekernel.ko"
+        until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done
+        if grep -q '^rekernel ' /proc/modules; then st="✅"
+        elif [ "$(uname -r)" != "$(cat "$MODDIR/kernel.release")" ]; then st="❌ wrong kernel"
+        else st="❌ not loaded"; fi
+        sed -i "s|^description=.*|description=[Re-Kernel: $st] Wakes frozen apps for NoActive / Freezeit|" "$MODDIR/module.prop"
         EOF
 
         RK_ZIP="ReKernel_${OP_MODEL}_${ANDROID_VER}-${KERNEL_VER}.zip"
