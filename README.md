@@ -185,6 +185,7 @@ Set in `configs/`, or at dispatch time for the ones marked as inputs:
 - **Droidspaces** (`ds`), enables SYSVIPC without breaking the KMI.
 - Extra **optimisation patches** (`opt`).
 - **-O3** instead of -O2 (`optimize_level` input).
+- **Re-Kernel module** (`rekernel_module` input), a per-device KSU module zip for app freezers such as NoActive or Freezeit.
 
 ---
 
