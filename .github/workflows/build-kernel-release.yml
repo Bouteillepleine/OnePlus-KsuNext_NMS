@@ -1186,7 +1186,7 @@ jobs:
 
           ## 🧊 Optional: Re-Kernel module
 
-          [Re-Kernel](https://github.com/Sakion-Team/Re-Kernel) tells an app freezer (NoActive, Freezeit…) when a frozen app gets a binder call, a signal or a network packet, so it can be woken briefly. It only does something when such an app is installed.
+          App freezers (NoActive, Freezeit…) freeze background apps to save battery. [Re-Kernel](https://github.com/Sakion-Team/Re-Kernel) tells them when a frozen app gets a binder call, signal or network packet, so it can be woken briefly instead of hanging. Skip it if you don't use such an app.
 
           Pick the zip with the **same device name** as your kernel zip — each one is built for that exact kernel and will not load on another:
 

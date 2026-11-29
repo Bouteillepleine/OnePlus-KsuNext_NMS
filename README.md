@@ -185,7 +185,7 @@ Set in `configs/`, or at dispatch time for the ones marked as inputs:
 - **Droidspaces** (`ds`), enables SYSVIPC without breaking the KMI.
 - Extra **optimisation patches** (`opt`).
 - **-O3** instead of -O2 (`optimize_level` input).
-- **Re-Kernel module** (`rekernel_module` input), a per-device KSU module zip for app freezers such as NoActive or Freezeit.
+- **Re-Kernel module** (`rekernel_module` input), a per-device KSU module zip. App freezers (NoActive, Freezeit…) freeze background apps to save battery; Re-Kernel tells them when a frozen app gets a binder call, signal or network packet, so it can be woken briefly instead of hanging. Useless without such an app.
 
 ---
 
