@@ -480,12 +480,12 @@ jobs:
             echo "| 📦 Create release | ${{ inputs.make_release && '✅' || '❌' }} |"
             echo "| 🔄 Toolchain sync | ${{ (inputs.mirror_toolchains || inputs.make_release) && '✅' || '❌' }}${{ (!inputs.mirror_toolchains && inputs.make_release) && ' · auto for release' || '' }} |"
             echo "| 🧰 ADIOS | ${{ inputs.enable_adios && '✅' || '❌' }} |"
-            echo "| 🐞 Debug artifacts | ${{ inputs.debug && '✅' || '❌' }} |"
-            echo "| 🧊 Re-Kernel module | ${{ inputs.rekernel_module && '✅ · \`ReKernel_DEVICE_….zip\` per device' || '❌' }} |"
             echo "| 🧠 BORE scheduler | ${{ inputs.enable_bore && '✅' || '❌' }}${{ inputs.enable_bore && (inputs.bore_default_on && ' · active at boot' || ' · dormant, /proc/sys/kernel/sched_bore') || '' }} |"
             echo "| ⚡ Codegen | AutoFDO + MLGO applied automatically wherever the tree ships a profile and the toolchain carries the model |"
             echo "| 🛡️ CVE backports | ${cve_counts:+$cve_counts · }critical fixes from \`kernel_patches/common/cve/<kmi>\` @ \`${{ inputs.patches_ref || 'main' }}\` · per-device result below |"
             echo "| 🫥 Hiding stack | NoMount${{ steps.set-matrix.outputs.susfs_plan != 'off' && ' + SUSFS' || '' }} |"
+            echo "| 🧊 Re-Kernel module | ${{ inputs.rekernel_module && '✅ · \`ReKernel_DEVICE_….zip\` per device' || '❌' }} |"
+            echo "| 🐞 Debug artifacts | ${{ inputs.debug && '✅' || '❌' }} |"
             echo ""
             echo ""
             echo "**NoMount (hookless)** — \`Bouteillepleine/NoMount-Suite\`, version \`${{ steps.set-matrix.outputs.nomount_version }}\`"
@@ -1216,7 +1216,7 @@ jobs:
           CVE_TMP=$(mktemp -d)
           if git clone -q --depth 1 --filter=blob:none --sparse -b "${{ inputs.patches_ref || 'main' }}" \
                https://github.com/Bouteillepleine/kernel_patches.git "$CVE_TMP/kp" 2>/dev/null &&
-             git -C "$CVE_TMP/kp" sparse-checkout set common/cve >/dev/null 2>&1; then
+             git -C "$CVE_TMP/kp" sparse-checkout set common/cve experimental >/dev/null 2>&1; then
             python3 .github/scripts/cve_table.py "$CVE_TMP/kp/common/cve" > "$CVE_TMP/table.md" || : > "$CVE_TMP/table.md"
           fi
           if [ -s "$CVE_TMP/table.md" ]; then
@@ -1236,6 +1236,25 @@ jobs:
             } >> release_notes.md
           fi
 
+          ADIOS_VER=$(grep -m1 -ohE 'ADIOS_VERSION "[^"]+"' "$CVE_TMP"/kp/experimental/adios_ioscheduler_6.12.patch 2>/dev/null | cut -d'"' -f2 || true)
+          if [ "${{ inputs.enable_adios }}" = "true" ]; then
+            ADIOS_STATE="**${ADIOS_VER:-built in}**, the default I/O scheduler on every kernel"
+          else
+            ADIOS_STATE="not built into this release"
+          fi
+          if compgen -G "downloaded-artifacts/ReKernel_*.zip" > /dev/null; then
+            RK_STATE="✅ · \`ReKernel_<device>….zip\` per device, see the Re-Kernel section"
+          else
+            RK_STATE="❌"
+          fi
+          if [ "${{ inputs.debug }}" = "true" ]; then
+            DBG_STATE="✅ · \`debug_<device>_<OS>.zip\` per device in the Assets (vmlinux, System.map, Module.symvers)"
+          else
+            DBG_STATE="❌"
+          fi
+          RN_TS='${{ inputs.build_timestamp }}'
+          if [ -z "$RN_TS" ]; then RN_TS="auto (build time)"; else RN_TS="\`$RN_TS\`"; fi
+
           cat << EOF >> release_notes.md
 
           ## ⚡ Performance and codegen
@@ -1245,11 +1264,14 @@ jobs:
           | **AutoFDO** | Profile-guided codegen using Google's own AOSP profile, matched to each kernel sublevel. Hot/cold code is split so the hot path stays in cache. | automatic on targets whose tree ships a profile |
           | **MLGO** | ML-guided register allocation (the AOT eviction model inside AOSP clang). | automatic where the toolchain carries the model |
           | **BORE** | Burst-Oriented Response Enhancer — the scheduler favours tasks that burn less CPU in a burst, which tends to help interactive work (UI, compositor, games) under load. | $BORE_STATE |
+          | **ADIOS** | Adaptive Deadline I/O Scheduler — predicts each request's device time, keeps reads ahead of background writes and honours I/O priorities. On a OnePlus 15 under background writes, cold app launches were 43% faster than with mq-deadline. | $ADIOS_STATE |
 
           > AutoFDO and MLGO are pure codegen: no ABI change, no runtime knob. BORE is a scheduler
           > change and **is** tunable at runtime — \`/proc/sys/kernel/sched_bore\` (1 = on, 0 = off, no
           > reboot), plus the \`sched_burst_*\` knobs beside it. Measured **0 CRC drift across 19388
           > exports**, so no vendor module can fail to load because of it.
+          > ADIOS switches back to mq-deadline at runtime too: write \`mq-deadline\` to
+          > \`/sys/block/<dev>/queue/scheduler\`.
           EOF
 
           cat << EOF >> release_notes.md
@@ -1378,6 +1400,16 @@ jobs:
           | **Optimization Level** | \`$OPTIMIZE_LEVEL\` |
           | **Clean Build** | $( [ "$CLEAN_BUILD" = "true" ] && echo "✅ Yes (no ccache)" || echo "❌ No (ccache enabled)" ) |
           | **Compiler** | Clang (version varies by device) |
+          | **Build target** | \`${{ inputs.op_model }}\` · model \`${{ inputs.op_target_model != '' && inputs.op_target_model || 'all' }}\` · ${#device_info[@]} devices |
+          | **Kernel timestamp** | $RN_TS |
+          | **Toolchain sync** | ${{ (inputs.mirror_toolchains || inputs.make_release) && '✅' || '❌' }} |
+          | **ADIOS I/O scheduler** | $ADIOS_STATE |
+          | **BORE scheduler** | $BORE_STATE |
+          | **Codegen** | AutoFDO + MLGO wherever the tree ships a profile and the toolchain carries the model |
+          | **CVE backports** | ${CVE_COUNT:-n/a} critical fixes from \`kernel_patches/common/cve\` @ \`${{ inputs.patches_ref || 'main' }}\` |
+          | **Hiding stack** | NoMount $NOMOUNT_VERSION${SUSFS_VER:+ + SUSFS $SUSFS_VER} |
+          | **Re-Kernel module** | $RK_STATE |
+          | **Debug artifacts** | $DBG_STATE |
           
           ### 📌 NoMount Source
           
@@ -1409,6 +1441,7 @@ jobs:
           
           ### 🚀 Performance & Networking
           - BBR, CAKE/PIE qdiscs, WireGuard, IP Set, IPv6 NAT, TTL.
+          - ADIOS I/O scheduler (default) and BORE CPU scheduler.
           - LTO + ccache builds, general memory/I/O/scheduler tuning.
           
           ### 🔧 System
