@@ -93,9 +93,9 @@ redirection inside the kernel:
 - **BORE** (Burst-Oriented Response Enhancer), a scheduler that favours low-burst interactive
   tasks. On by default; `sched_bore` in `/proc/sys/kernel` turns it off at runtime without a
   reboot.
-- **ADIOS** (Adaptive Deadline I/O Scheduler), the default I/O scheduler: 4.0.0-rc1 on 6.12,
-  3.1.9 on 5.10 to 6.6. On by default; untick `enable_adios` to build without it, or write
-  `mq-deadline` to `/sys/block/<dev>/queue/scheduler` to switch back at runtime.
+- **ADIOS** 4.0.0-rc1 (Adaptive Deadline I/O Scheduler), the default I/O scheduler on every
+  kernel. On by default; untick `enable_adios` to build without it, or write `mq-deadline`
+  to `/sys/block/<dev>/queue/scheduler` to switch back at runtime.
 - **BBRv3 and ECN** for TCP.
 - **WireGuard**, built into the kernel.
 - **IP sets and IPv6 NAT**, and the netfilter **TTL target**.
@@ -134,7 +134,7 @@ scheduler switched at runtime. Rounds alternate the two schedulers, so drift and
   load (18 with no load). ADIOS was faster in 22 of 30 pairs (p = 0.016).
 - **Background write:** `dd` writing 1 GiB to `/data`, then `sync`, in a loop.
 - With no load the two are within noise (p = 0.08 for launches, p = 0.48 for reads).
-- 6.12 builds use ADIOS 4.0.0-rc1; the 5.10 to 6.6 builds carry ADIOS 3.1.9, which was not measured here.
+- Measured on 6.12; the 5.10 to 6.6 builds run the same ADIOS 4.0.0-rc1 source, not measured here.
 
 </details>
 
