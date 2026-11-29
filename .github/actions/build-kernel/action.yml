@@ -1602,6 +1602,9 @@ runs:
         else
           echo "Kernel >= $MIN_VERSION, skipping ptrace patch"
         fi
+
+        patch -p1 --forward -F3 < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/ktime_get_warn_once.patch"
+        grep -q "WARN_ON_ONCE(timekeeping_suspended)" kernel/time/timekeeping.c
         
         if [ "$OP_HMBIRD" = true ]; then
           echo "Patching hmbird!"
