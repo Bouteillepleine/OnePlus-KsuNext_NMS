@@ -3394,7 +3394,7 @@ runs:
         # Downloads cannot be told from the one already flashed. The suffix is
         # omitted when there is no engine to name; SUSFS is an addon on top and
         # its version goes in the release notes and the build summary, not here.
-        ZIP_NAME="AK3_${ZIP_MODEL}_${OP_OS_VERSION}_${KERNEL_FULL_VER}_${{ inputs.ksu_type }}_${KSUVER:-unknown}${NMVER:+_NMS_$NMVER}.zip"
+        ZIP_NAME="AK3_${ZIP_MODEL}_${KERNEL_FULL_VER}_${{ inputs.ksu_type }}_${KSUVER:-unknown}${NMVER:+_NMS_$NMVER}.zip"
         mkdir -p "$ARTIFACTS_FOLDER"
         
         echo "Creating flashable ZIP: $ZIP_NAME"
