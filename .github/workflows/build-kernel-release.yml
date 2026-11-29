@@ -97,6 +97,11 @@ on:
         # reproduce a specific release pass an explicit sha for BOTH -- never pin one
         # half, which is the exact failure above.
         default: auto
+      rekernel_module:
+        description: 'Also build Re-Kernel as a KSU module (ReKernel_<device>_*.zip) and attach it to the release. Only does something with an app freezer such as NoActive or Freezeit.'
+        required: false
+        type: boolean
+        default: false
       enable_adios:
         description: 'Enable ADIOS I/O scheduler support (5.10/5.15/6.1/6.6/6.12 kernels)'
         required: false
@@ -475,6 +480,7 @@ jobs:
             echo "| 📦 Create release | ${{ inputs.make_release && '✅' || '❌' }} |"
             echo "| 🔄 Toolchain sync | ${{ (inputs.mirror_toolchains || inputs.make_release) && '✅' || '❌' }}${{ (!inputs.mirror_toolchains && inputs.make_release) && ' · auto for release' || '' }} |"
             echo "| 🧰 ADIOS · Debug artifacts | ${{ inputs.enable_adios && '✅' || '❌' }} · ${{ inputs.debug && '✅' || '❌' }} |"
+            echo "| 🧊 Re-Kernel module | ${{ inputs.rekernel_module && '✅ · ReKernel_<device>_….zip per device' || '❌' }} |"
             echo "| 🧠 BORE scheduler | ${{ inputs.enable_bore && '✅' || '❌' }}${{ inputs.enable_bore && (inputs.bore_default_on && ' · active at boot' || ' · dormant, /proc/sys/kernel/sched_bore') || '' }} |"
             echo "| ⚡ Codegen | AutoFDO + MLGO applied automatically wherever the tree ships a profile and the toolchain carries the model |"
             echo "| 🛡️ CVE backports | ${cve_counts:+$cve_counts · }critical fixes from \`kernel_patches/common/cve/<kmi>\` @ \`${{ inputs.patches_ref || 'main' }}\` · per-device result below |"
@@ -699,6 +705,7 @@ jobs:
           enable_afdo: ${{ inputs.enable_afdo }}
           build_timestamp: ${{ inputs.build_timestamp }}
           enable_adios: ${{ inputs.enable_adios }}
+          rekernel_module: ${{ inputs.rekernel_module }}
           enable_bore: ${{ inputs.enable_bore }}
           bore_default_on: ${{ inputs.bore_default_on }}
           susfs_ref: ${{ inputs.susfs_ref }}
@@ -1171,6 +1178,22 @@ jobs:
           > _One metamodule at a time: remove any existing metamodule and reboot before installing this one._
           EOF
 
+
+          if compgen -G "downloaded-artifacts/ReKernel_*.zip" > /dev/null; then
+          RK_LIST=$(for z in downloaded-artifacts/ReKernel_*.zip; do echo "- \`$(basename "$z")\`"; done)
+          cat << EOF >> release_notes.md
+
+          ## 🧊 Optional: Re-Kernel module
+
+          [Re-Kernel](https://github.com/Sakion-Team/Re-Kernel) tells an app freezer (NoActive, Freezeit…) when a frozen app gets a binder call, a signal or a network packet, so it can be woken briefly. It only does something when such an app is installed.
+
+          Pick the zip with the **same device name** as your kernel zip — each one is built for that exact kernel and will not load on another:
+
+          $RK_LIST
+
+          Install: your root manager → **Modules → Install from storage** → reboot.
+          EOF
+          fi
 
           SUSFS_VER='${{ needs.set-op-model.outputs.susfs_version }}'
           [[ "$SUSFS_VER" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || SUSFS_VER=""

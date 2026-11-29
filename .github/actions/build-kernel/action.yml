@@ -46,6 +46,11 @@ inputs:
     required: false
     type: boolean
     default: false
+  rekernel_module:
+    description: 'Also build the Re-Kernel KSU module zip for each device'
+    required: false
+    type: boolean
+    default: false
   enable_adios:
     description: 'Enable ADIOS I/O scheduler support (5.10/5.15/6.1/6.6/6.12 kernels)'
     required: false
@@ -3147,6 +3152,7 @@ runs:
 
     - name: Build Re-Kernel KSU module
       id: build_rekernel
+      if: ${{ inputs.rekernel_module == true || inputs.rekernel_module == 'true' }}
       continue-on-error: true
       shell: bash
       run: |
