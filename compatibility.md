@@ -40,8 +40,8 @@ banners it compared. To cross-flash deliberately (see the non-OnePlus list below
   </tr>
 </table>
 
- - Currently All the kernels are built from Android 15 Manifest.
- - Do not use the zips after Major Android OTA (a15 -> a16) unless its verified in <a href="https://t.me/WildKernels">WildKernels</a> Telegram group or other sources like XDA.
+ - The kernels cover OxygenOS and ColorOS 16 and 17. The `androidXX` in a ZIP name is the GKI branch, not the OS version: the OnePlus 15 `android16-6.12.69` ZIP is for OxygenOS / ColorOS 17.
+ - After a major OTA (16 to 17), check `uname -r` again before flashing: the new ROM usually brings a new kernel.
 
 ## 2. Non-OnePlus Devices
 ### List of verified devices 

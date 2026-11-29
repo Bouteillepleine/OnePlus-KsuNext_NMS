@@ -16,6 +16,39 @@
 - **内核**：`AK3_<机型>_….zip`，已编译 `CONFIG_NOMOUNT=y`。单独刷入时 NoMount 处于休眠状态，不会生效。
 - **NoMount Suite**：`00_NoMount-Module-vX.Y.Z.zip`（位于 Assets 列表顶部），负责启用 NoMount，并提供规则、WebUI 与伪装功能。
 
+## 功能
+
+✅ 所有构建 · ☑️ 部分机型 · ⚙️ 可选 · – 不包含
+
+| 功能 | 5.10 | 5.15 | 6.1 | 6.6 | 6.12 |
+|---|:-:|:-:|:-:|:-:|:-:|
+| KernelSU Next root | ✅ | ✅ | ✅ | ✅ | ✅ |
+| NoMount | ✅ | ✅ | ✅ | ✅ | ✅ |
+| SUSFS v2.4.0 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 高危 CVE 修复 | 9 | 13 | 18 | 19 | 17 |
+| BORE CPU 调度器 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| ADIOS I/O 调度器 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| BBRv3 与 ECN (TCP) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| WireGuard | ✅ | ✅ | ✅ | ✅ | ✅ |
+| IP sets、IPv6 NAT、TTL target | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Unicode 修复 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| BBG LSM | ✅ | ✅ | ✅ | ✅ | ⚙️ |
+| HMBIRD 调度器 | – | – | – | ✅ | ☑️ |
+| AutoFDO | – | – | – | ☑️ | ☑️ |
+| MLGO 寄存器分配 | ☑️ | ☑️ | ☑️ | ☑️ | ☑️ |
+| NTSync | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
+| Droidspaces | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
+| 额外优化补丁 | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
+| -O3 编译 | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
+| Re-Kernel 模块 | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
+
+各项说明与可选功能见 [英文 README](README.md#features)。
+
+> [!CAUTION]
+> 请用完整的 `uname -r` 匹配 ZIP，而不只是内核版本号。OnePlus 15 上若刷入 16.0.10.601 另一侧的 ZIP，会卡在开机画面。详见 [compatibility.md](compatibility.md)。每个 Release 的 `00_DOWNLOADS.md` 列出了全部 ZIP 及其 SHA256。
+
+构建同时覆盖 OxygenOS 与 ColorOS 16、17。ZIP 名中的 `android16-6.12` 是 GKI 分支，不是系统版本。
+
 ## 安装
 
 前提：已解锁 Bootloader、已备份原厂 `boot.img`、已安装 [Kernel Flasher](https://github.com/fatalcoder524/KernelFlasher/releases)。
