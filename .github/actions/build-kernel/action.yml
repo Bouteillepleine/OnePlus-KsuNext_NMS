@@ -2774,8 +2774,6 @@ runs:
         MLGO_ROUTE=none
         if [ "${{ inputs.enable_mlgo }}" = false ]; then
           echo "   MLGO regalloc advisor off: enable_mlgo=false"
-        elif [ "$OP_BRANCH" = "nms/mt6993" ]; then
-          echo "   MLGO regalloc advisor skipped on $OP_BRANCH"
         else
           MLGO_PROBE="${RUNNER_TEMP:-/tmp}/mlgo_probe.c"
           MLGO_ERR="${RUNNER_TEMP:-/tmp}/mlgo_probe.err"
