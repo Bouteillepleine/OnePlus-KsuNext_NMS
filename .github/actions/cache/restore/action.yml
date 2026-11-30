@@ -75,12 +75,14 @@ runs:
         fi
 
         ASSET_TSV="$(gh api --paginate "repos/$TARGET_REPO/releases/$REL_ID/assets" \
-                       --jq '.[] | "\(.name)\t\(.id)"' 2>/dev/null || true)"
+                       --jq '.[] | "\(.name)\t\(.id)\t\(.updated_at)"' 2>/dev/null || true)"
 
         declare -A ASSET_ID=()
-        while IFS=$'\t' read -r _a_name _a_id; do
+        declare -A ASSET_TIME=()
+        while IFS=$'\t' read -r _a_name _a_id _a_time; do
           if [ -n "${_a_name:-}" ]; then
             ASSET_ID["$_a_name"]="$_a_id"
+            ASSET_TIME["$_a_name"]="${_a_time:-}"
           fi
         done <<< "$ASSET_TSV"
 
@@ -106,7 +108,10 @@ runs:
           [ -z "$KEY" ] && continue
           echo "::group:: Searching Prefix: $KEY"
 
-          MATCH=$(echo "$ALL_ASSETS" | grep "^cache-$KEY" | sort -r | head -n 1 || true)
+          # '*' stands for one hex fingerprint; among matches the newest upload wins
+          RE="^cache-$(printf '%s' "$KEY" | sed -e 's/[][\.^$+?(){}|/]/\\&/g' -e 's/\*/[0-9a-f]+/g')"
+          MATCH=$(echo "$ALL_ASSETS" | grep -E "$RE" | while IFS= read -r _n; do
+                    printf '%s\t%s\n' "${ASSET_TIME[$_n]:-}" "$_n"; done | sort -r | head -n 1 | cut -f2- || true)
 
           if [ -z "$MATCH" ]; then
             echo "Not found."

@@ -769,6 +769,7 @@ runs:
         github_token: ${{ inputs.github_token }}
         restore_keys: |
           ${{ inputs.ksu_type }}-v4-${{ env.OP_MODEL }}-${{ env.OP_OS_VERSION }}-${{ env.KERNEL_FULL_VER }}-${{ env.CCACHE_FLAG_FP }}-
+          ${{ inputs.ksu_type }}-v4-${{ env.OP_MODEL }}-${{ env.OP_OS_VERSION }}-${{ env.KERNEL_FULL_VER }}-*-${{ env.CLANG_VERSION_SHORT }}.
 
     - name: Check and Prepare Caches
       shell: bash

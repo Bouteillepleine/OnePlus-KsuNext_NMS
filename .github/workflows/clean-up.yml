@@ -17,6 +17,8 @@ name: 🧹 Cleanup Caches and Workflow Runs
 # access, which is why read-only jobs still take `contents: write`.
 
 on:
+  schedule:
+    - cron: '17 3 * * 1'
   workflow_dispatch:
     inputs:
       cleanup_type:
@@ -240,7 +242,7 @@ jobs:
         uses: actions/github-script@v9
         env:
           CCACHE_BUDGET_GB: ${{ inputs.ccache_budget_gb }}
-          FORCE_CLEANUP: ${{ inputs.force_cleanup }}
+          FORCE_CLEANUP: ${{ inputs.force_cleanup || github.event_name == 'schedule' }}
         with:
           script: |
             const fs = require('fs');
@@ -384,7 +386,7 @@ jobs:
       contents: write
     if: |
       needs.analyze.result == 'success' &&
-      (inputs.cleanup_type == 'cache_only' || inputs.cleanup_type == 'full_cleanup')
+      ((inputs.cleanup_type || 'cache_only') == 'cache_only' || (inputs.cleanup_type || 'cache_only') == 'full_cleanup')
 
     steps:
       - uses: actions/checkout@v6
@@ -402,12 +404,12 @@ jobs:
       - name: 🗑️ Prune
         uses: actions/github-script@v9
         env:
-          CACHE_PATTERN: ${{ inputs.cache_pattern }}
-          DEVICE_FILTER: ${{ inputs.device_filter }}
+          CACHE_PATTERN: ${{ inputs.cache_pattern || 'superseded' }}
+          DEVICE_FILTER: ${{ inputs.device_filter || 'ALL' }}
           KEEP_PER_GROUP: ${{ inputs.keep_per_group }}
           CACHE_AGE_DAYS: ${{ inputs.cache_age_days }}
           DRY_RUN: ${{ inputs.dry_run }}
-          FORCE_CLEANUP: ${{ inputs.force_cleanup }}
+          FORCE_CLEANUP: ${{ inputs.force_cleanup || github.event_name == 'schedule' }}
           SHOULD_CLEANUP: ${{ needs.analyze.outputs.should_cleanup }}
         with:
           script: |
@@ -590,7 +592,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-    if: ${{ inputs.prune_toolchain_cache }}
+    if: ${{ inputs.prune_toolchain_cache || github.event_name == 'schedule' }}
 
     steps:
       - uses: actions/checkout@v6
@@ -725,7 +727,7 @@ jobs:
     name: 🗑️ Prune workflow runs
     runs-on: ubuntu-24.04
     if: |
-      inputs.cleanup_type == 'runs_only' || inputs.cleanup_type == 'full_cleanup'
+      (inputs.cleanup_type || 'cache_only') == 'runs_only' || (inputs.cleanup_type || 'cache_only') == 'full_cleanup'
 
     steps:
       - name: 🗑️ Clean old workflow runs
