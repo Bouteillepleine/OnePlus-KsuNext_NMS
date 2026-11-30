@@ -209,12 +209,12 @@ jobs:
 
           if [ -n "$target_model" ]; then
             echo "🎯 Target model filter enabled: $target_model"
-            echo "   Matching exact model OR versioned model prefix; comma-separated list allowed."
+            echo "   Matching exact model OR model-<kernel version> (OP13 -> OP13-6.6.89, not OP13-X); comma-separated list allowed."
             filtered=$(echo "$filtered" | jq -c --arg target "$target_model" '
               ($target | split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length > 0))) as $targets
               | map(select(. as $row
                   | $targets
-                  | map(. as $t | $row.model == $t or ($row.model | startswith($t + "-")))
+                  | map(. as $t | $row.model == $t or (($row.model | startswith($t + "-")) and ($row.model[($t | length) + 1:] | test("^[0-9]"))))
                   | any))
             ')
           else
