@@ -191,7 +191,7 @@ log lists the result per CVE.
 
 A kernel ZIP is named `AK3_<device>_<GKI branch>-<kernel version>_<root>_<root build>_NMS_<NoMount version>.zip`, for example `AK3_OP15_android16-6.12.69_KSUN_33749_NMS_1.36.8.zip`.
 
-The builds cover OxygenOS and ColorOS 16 and 17. `android16-6.12` is the GKI branch, not the OS version.
+The builds cover OxygenOS and ColorOS 16 and 17.
 
 Each release's `00_DOWNLOADS.md` lists every ZIP with its SHA256.
 

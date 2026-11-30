@@ -53,7 +53,7 @@ KMI 检查：每次构建都会将导出符号的 CRC 与原厂内核的 GKI ABI
 
 内核 ZIP 的命名为 `AK3_<机型>_<GKI 分支>-<内核版本>_<root>_<root 构建号>_NMS_<NoMount 版本>.zip`，例如 `AK3_OP15_android16-6.12.69_KSUN_33749_NMS_1.36.8.zip`。
 
-构建同时覆盖 OxygenOS 与 ColorOS 16、17。ZIP 名中的 `android16-6.12` 是 GKI 分支，不是系统版本。
+构建同时覆盖 OxygenOS 与 ColorOS 16、17。
 
 ## 安装
 
