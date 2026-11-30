@@ -2855,7 +2855,7 @@ runs:
           AFDO_BRANCH=disabled
         fi
         case "$AFDO_BRANCH" in
-          nms/sm8750|nms/sm8850|nms/sm8845)
+          nms/sm8750|nms/sm8850|nms/sm8845|nms/mt6991|nms/sm8735|nms/mt6789|nms/mt6993)
             for p in "$COMMON_KERNEL_FOLDER/gki/aarch64/afdo/kernel.afdo" "$COMMON_KERNEL_FOLDER/android/gki/aarch64/afdo/kernel.afdo"; do
               if [ -f "$p" ]; then AFDO_PROFILE="$p"; break; fi
             done

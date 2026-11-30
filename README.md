@@ -76,7 +76,7 @@ NoMount redirects files inside the VFS instead, per inode and per app UID, with 
 | KMI check vs stock | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BBG LSM | ✅ | ✅ | ✅ | ✅ | ⚙️ |
 | HMBIRD scheduler | – | – | – | ✅ | ☑️ |
-| AutoFDO | – | – | – | ☑️ | ☑️ |
+| AutoFDO | – | – | – | ✅ | ✅ |
 | MLGO register allocation | – | – | – | ✅ | ☑️ |
 | Oryon CPU tuning (`-mcpu=oryon-1`) | – | – | – | ☑️ | ☑️ |
 | NTSync | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
@@ -85,7 +85,7 @@ NoMount redirects files inside the VFS instead, per inode and per app UID, with 
 | -O3 build | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | Re-Kernel module | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 
-- AutoFDO: SM8750, SM8850 and SM8845 builds, with the AOSP profile matched to the kernel sublevel.
+- AutoFDO: 6.6 and 6.12 builds, using the AOSP profile shipped in each kernel tree.
 - MLGO: 6.6 and 6.12 builds, except the Ace 6 Ultra. The AOSP clangs used for 5.10, 5.15 and 6.1 ship without the model. SM8750 builds use [our Clang 19.1.2](https://github.com/Bouteillepleine/Clang), which has it built in.
 - Oryon tuning: SM8750, SM8850 and SM8845 builds are compiled for the Snapdragon Oryon cores.
 - KMI check: each build compares its exported symbol CRCs with the stock kernel's GKI ABI, so a change that would stop vendor modules from loading shows up in the build summary.
