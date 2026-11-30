@@ -2864,6 +2864,11 @@ runs:
               AFDO_ARGS=(CLANG_AUTOFDO_PROFILE="$AFDO_PROFILE")
               AFDO_ON=true
               echo "✅ AFDO profile: $AFDO_PROFILE"
+              nvhe="$COMMON_KERNEL_FOLDER/arch/arm64/kvm/hyp/nvhe/Makefile.nvhe"
+              if [ -f "$nvhe" ] && [ "$(clang -dumpversion | cut -d. -f1)" -ge 20 ] && ! grep -q '^AUTOFDO_PROFILE' "$nvhe"; then
+                echo 'AUTOFDO_PROFILE := n' >> "$nvhe"
+                echo "   AutoFDO off for nVHE hyp: clang >= 20 leaves .rel.llvm.call-graph-profile there, which gen-hyprel rejects"
+              fi
             else
               echo "::warning::No AFDO profile in tree for $OP_BRANCH; building without AutoFDO"
             fi
