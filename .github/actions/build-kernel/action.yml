@@ -743,15 +743,17 @@ runs:
         # restore then reports a hit, misses ~100% of it, and saves over the bucket the
         # other variant restores next. Both variants pay a full cold build, forever.
         # ktimestamp is excluded on purpose -- it only reaches compile.h, one object.
+        # The KSU sha is excluded too: it moves almost daily, and ccache already keys
+        # each object on its own inputs, so a new commit only recompiles what it touched.
         cfg="$(jq -Sc 'del(.ktimestamp)' <<<"$FP_CONFIG")"
         fp="$(printf '%s\0' \
           "$FP_OPT" "$FP_MLGO" "$FP_AFDO" "$FP_ADIOS" "$FP_BORE" "$FP_BORE_ON" \
-          "$FP_SPOOF" "$FP_SUSFS" "$FP_NOMOUNT" "$FP_PATCHES" "$FP_KSU" "$cfg" \
+          "$FP_SPOOF" "$FP_SUSFS" "$FP_NOMOUNT" "$FP_PATCHES" "$cfg" \
           | sha256sum | cut -c1-8)"
         echo "CCACHE_FLAG_FP=$fp" >> "$GITHUB_ENV"
         echo "ccache flag fingerprint: $fp"
         echo "  opt=$FP_OPT mlgo=$FP_MLGO afdo=$FP_AFDO adios=$FP_ADIOS bore=$FP_BORE/$FP_BORE_ON spoof=$FP_SPOOF"
-        echo "  susfs=$FP_SUSFS nomount=$FP_NOMOUNT patches=$FP_PATCHES ksu=$FP_KSU"
+        echo "  susfs=$FP_SUSFS nomount=$FP_NOMOUNT patches=$FP_PATCHES ksu=$FP_KSU (not in fingerprint)"
         echo "  device config: $(sha256sum <<<"$cfg" | cut -c1-8) (configs/*.json minus ktimestamp)"
         echo "::endgroup::"
 
