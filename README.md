@@ -77,7 +77,8 @@ NoMount redirects files inside the VFS instead, per inode and per app UID, with 
 | BBG LSM | ✅ | ✅ | ✅ | ✅ | ⚙️ |
 | HMBIRD scheduler | – | – | – | ✅ | ☑️ |
 | AutoFDO | – | – | – | ☑️ | ☑️ |
-| MLGO register allocation | ☑️ | ☑️ | ☑️ | ☑️ | ☑️ |
+| MLGO register allocation | – | – | – | ✅ | ☑️ |
+| Oryon CPU tuning (`-mcpu=oryon-1`) | – | – | – | ☑️ | ☑️ |
 | NTSync | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | Droidspaces | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | Extra optimisation patches | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
@@ -85,7 +86,8 @@ NoMount redirects files inside the VFS instead, per inode and per app UID, with 
 | Re-Kernel module | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 
 - AutoFDO: SM8750, SM8850 and SM8845 builds, with the AOSP profile matched to the kernel sublevel.
-- MLGO: where the device's clang ships the model.
+- MLGO: 6.6 and 6.12 builds, except the Ace 6 Ultra. The AOSP clangs used for 5.10, 5.15 and 6.1 ship without the model. SM8750 builds use [our Clang 19.1.2](https://github.com/Bouteillepleine/Clang), which has it built in.
+- Oryon tuning: SM8750, SM8850 and SM8845 builds are compiled for the Snapdragon Oryon cores.
 - KMI check: each build compares its exported symbol CRCs with the stock kernel's GKI ABI, so a change that would stop vendor modules from loading shows up in the build summary.
 - HMBIRD: patched in on 6.6. On 6.12 the stock sched_ext version is kept on devices that ship it.
 - BORE and ADIOS can be switched off at runtime: `sched_bore` in `/proc/sys/kernel`, or write `mq-deadline` to `/sys/block/<dev>/queue/scheduler`.
@@ -258,7 +260,7 @@ Actions → Build and Release OnePlus Kernels → Run workflow. Root option:
 - [NTSync](https://docs.kernel.org/userspace-api/ntsync.html) by Elizabeth Figura (CodeWeavers), Android backport by [luigimak](https://github.com/luigimak)
 - [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) by Ravindu Deshan (ravindu644), KMI-safe SYSVIPC patches by [nullptr-t-oss](https://github.com/nullptr-t-oss) and [lateautumn233](https://github.com/lateautumn233)
 - Extra optimisation patches by [Sultan Alsawaf](https://github.com/kerneltoast), [Panchajanya1999](https://github.com/Panchajanya1999), [ztc1997](https://github.com/ztc1997), Arjan van de Ven and others
-- [ZyC Clang](https://github.com/ZyCromerZ/Clang) by ZyCromerZ, the compiler for the OnePlus 13, 13S, 13T, Ace 5 Pro, Ace 6, Pad 2 Pro and Pad 3 builds
+- [ZyC Clang](https://github.com/ZyCromerZ/Clang) by ZyCromerZ, the base of [our Clang fork](https://github.com/Bouteillepleine/Clang) used for the OnePlus 13, 13S, 13T, Ace 5 Pro, Ace 6, Pad 2 Pro and Pad 3 builds
 - [Re-Kernel](https://github.com/Sakion-Team/Re-Kernel) by Sakion Team
 - Community testers and contributors
 
