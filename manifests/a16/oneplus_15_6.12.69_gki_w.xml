@@ -7,7 +7,7 @@
   <default remote="clo-la" revision="dummy_revision" sync-c="true" sync-tags="false"/>
   <project remote="Bouteillepleine" name="AnyKernel3" path="AnyKernel3" revision="suite"/>
 
-  <project remote="aosp" name="kernel/common" path="kernel_platform/common" revision="242e1a07f8782987c579929a20a74c0b26e88608" clone-depth="1">
+  <project remote="aosp" name="kernel/common" path="kernel_platform/common" revision="5fd39602326ec050bf53ae07528e1fe1ecefb531" clone-depth="1">
     <linkfile dest="kernel_platform/.source_date_epoch_dir" src="."/>
   </project>
 
