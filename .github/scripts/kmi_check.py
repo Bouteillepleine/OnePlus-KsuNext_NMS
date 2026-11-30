@@ -12,7 +12,8 @@ are not judged; CRCs of what vmlinux exports still are.
 
 usage: kmi_check.py ABI SYMVERS [REPORT]
 Prints one summary line on stdout; the symbol lists go to REPORT.
-Exit 0 on any comparison, 2 when an input cannot be read or parsed.
+Exit 0 when clean, 3 when a symbol is missing or a CRC changed (kmi_benign.tsv
+entries excepted), 2 when an input cannot be read or parsed.
 """
 import fnmatch
 import os
@@ -108,7 +109,7 @@ def main():
         print(f"{checked}/{len(abi)} ABI symbols in vmlinux · {len(changed)} CRC changed{note} (Image-only: module exports not built)")
     else:
         print(f"{len(abi)} ABI symbols · {len(missing)} missing · {len(changed)} CRC changed{note}")
-    return 0
+    return 3 if missing or changed else 0
 
 
 if __name__ == "__main__":

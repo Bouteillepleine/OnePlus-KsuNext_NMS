@@ -3072,9 +3072,9 @@ runs:
       if: ${{ always() && steps.build_kernel_step.outcome == 'success' }}
       shell: bash
       run: |
-        # Report-only: compares the built kernel's exported symbol CRCs with the
-        # tree's GKI ABI, since a missing symbol or changed CRC stops a stock
-        # vendor module from loading.
+        # Compares the built kernel's exported symbol CRCs with the tree's GKI ABI and
+        # fails the job on a missing symbol or changed CRC, since either stops a stock
+        # vendor module from loading. kmi_benign.tsv lists the known-harmless ones.
         set -euo pipefail
         cd "$COMMON_KERNEL_FOLDER"
         ABI=""
@@ -3086,10 +3086,15 @@ runs:
           [ -s "$f" ] && { SYMVERS="$f"; break; }
         done
         R="$RUNNER_TEMP/kmi_report.txt"
+        rc=0
         if [ -z "$ABI" ] || [ -z "$SYMVERS" ]; then
           s="not run (abi=${ABI:-none}, symvers=${SYMVERS:-none})"
-        elif ! s=$(python3 -I "$GITHUB_WORKSPACE/.github/scripts/kmi_check.py" "$ABI" "$SYMVERS" "$R"); then
-          s="not run (checker could not parse $ABI or $SYMVERS)"
+        else
+          s=$(python3 -I "$GITHUB_WORKSPACE/.github/scripts/kmi_check.py" "$ABI" "$SYMVERS" "$R") || rc=$?
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; then
+            s="not run (checker could not parse $ABI or $SYMVERS)"
+            rc=0
+          fi
         fi
         echo "KMI: $s"
         [ -s "$R" ] && cat "$R"
@@ -3106,6 +3111,10 @@ runs:
             echo '```'
           fi
         } >> "$GITHUB_STEP_SUMMARY"
+        if [ "$rc" -eq 3 ]; then
+          echo "::error::KMI broken on ${OP_MODEL:-device}: $s. Stock vendor modules that import these symbols would not load."
+          exit 1
+        fi
 
     - name: Verify inte overlay was baked
       if: ${{ env.INTE_OVERLAY_EMBEDDED == '1' }}
