@@ -2875,6 +2875,21 @@ runs:
             ;;
         esac
 
+        if [ "$OP_KERNEL_VERSION" = 6.6 ]; then
+          cv=$(echo __clang_major__ __clang_minor__ __clang_patchlevel__ | clang -E -P -x c - | awk '{print $1*10000+$2*100+$3}')
+          kc="$COMMON_KERNEL_FOLDER/init/Kconfig"
+          if [ "$cv" -ge 190103 ] && grep -q '^config CC_HAS_COUNTED_BY$' "$kc" && ! grep -q 'GKI KMI was frozen without __counted_by' "$kc"; then
+            awk '{print} /^config CC_HAS_COUNTED_BY$/{print "\t# GKI KMI was frozen without __counted_by, genksyms hashes it into CRCs"; print "\tdepends on n"}' "$kc" > "$kc.tmp" && mv "$kc.tmp" "$kc"
+            echo "   __counted_by off: the GKI 6.6 KMI CRCs were generated without it"
+          fi
+          lh="$COMMON_KERNEL_FOLDER/include/linux/list.h"
+          if [ "$AFDO_ON" = true ] && grep -q '^static inline void __list_add(struct list_head \*new,$' "$lh"; then
+            sed -i -e 's/^static inline void __list_add(struct list_head \*new,$/static __always_inline void __list_add(struct list_head *new,/' \
+                   -e 's/^static inline void list_add(struct list_head \*new, struct list_head \*head)$/static __always_inline void list_add(struct list_head *new, struct list_head *head)/' "$lh"
+            echo "   list_add/__list_add __always_inline (upstream 2780860eddec, AutoFDO section mismatch)"
+          fi
+        fi
+
         scripts/config --file "$OUT/.config" -e LTO_CLANG -d LTO_CLANG_NONE -d LTO_CLANG_THIN -d LTO_CLANG_FULL
         
         case "${{ env.OP_LTO}}" in
