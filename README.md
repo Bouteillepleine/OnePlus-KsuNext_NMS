@@ -59,7 +59,7 @@ NoMount redirects files inside the VFS instead, per inode and per app UID, with 
 
 ## Features
 
-✅ every build · ☑️ some devices · ⚙️ opt-in · – to be selected
+✅ every build · ☑️ some devices · ⚙️ opt-in · – to be selected · \* work in progress
 
 | Feature | 5.10 | 5.15 | 6.1 | 6.6 | 6.12 |
 |---|:-:|:-:|:-:|:-:|:-:|
@@ -67,8 +67,8 @@ NoMount redirects files inside the VFS instead, per inode and per app UID, with 
 | NoMount | ✅ | ✅ | ✅ | ✅ | ✅ |
 | SUSFS v2.4.0 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Critical CVE fixes | 9 | 13 | 18 | 19 | 17 |
-| BORE CPU scheduler | ✅ | ✅ | ✅ | ✅ | ✅ |
-| ADIOS I/O scheduler | ✅ | ✅ | ✅ | ✅ | ✅ |
+| BORE CPU scheduler | ✅ | ✅ | ✅ | –\* | ✅ |
+| ADIOS I/O scheduler | –\* | –\* | ✅ | –\* | ✅ |
 | BBRv3 and ECN (TCP) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | WireGuard | ✅ | ✅ | ✅ | ✅ | ✅ |
 | IP sets, IPv6 NAT, TTL target | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -76,8 +76,8 @@ NoMount redirects files inside the VFS instead, per inode and per app UID, with 
 | KMI check vs stock | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BBG LSM | ✅ | ✅ | ✅ | ✅ | ⚙️ |
 | HMBIRD scheduler | – | – | – | ✅ | ☑️ |
-| AutoFDO | – | – | – | ✅ | ✅ |
-| MLGO register allocation | – | – | – | ✅ | ✅ |
+| AutoFDO | – | – | – | –\* | ✅ |
+| MLGO register allocation | – | – | – | –\* | ✅ |
 | Oryon CPU tuning (`-mcpu=oryon-1`) | – | – | – | ☑️ | ☑️ |
 | NTSync | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | Droidspaces | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
@@ -85,12 +85,13 @@ NoMount redirects files inside the VFS instead, per inode and per app UID, with 
 | -O3 build | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | Re-Kernel module | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 
-- AutoFDO: 6.6 and 6.12 builds, using the AOSP profile shipped in each kernel tree.
-- MLGO: 6.6 and 6.12 builds. The AOSP clangs used for 5.10, 5.15 and 6.1 ship without the model. SM8750 builds use [our Clang 19.1.2](https://github.com/Bouteillepleine/Clang), which has it built in.
+- AutoFDO: 6.12 builds, using the AOSP profile shipped in each kernel tree.
+- MLGO: 6.12 builds. The AOSP clangs used for 5.10, 5.15 and 6.1 ship without the model. SM8750 builds use [our Clang 19.1.2](https://github.com/Bouteillepleine/Clang), which has it built in.
 - Oryon tuning: SM8750, SM8850 and SM8845 builds are compiled for the Snapdragon Oryon cores.
 - KMI check: each build compares its exported symbol CRCs with the stock kernel's GKI ABI, so a change that would stop vendor modules from loading shows up in the build summary.
 - HMBIRD: patched in on 6.6. On 6.12 the stock sched_ext version is kept on devices that ship it.
-- BORE and ADIOS can be switched off at runtime: `sched_bore` in `/proc/sys/kernel`, or write `mq-deadline` to `/sys/block/<dev>/queue/scheduler`.
+- ADIOS can be switched off at runtime: write `mq-deadline` to `/sys/block/<dev>/queue/scheduler`. BORE can on 6.12, through `sched_bore` in `/proc/sys/kernel`; on 5.10, 5.15 and 6.1 it stays on.
+- \* Work in progress: off on that kernel until it boots on a test device. ADIOS did not boot on a OnePlus 11 (5.15), and 5.10 shares that code. On 6.6, BORE, AutoFDO, MLGO and ADIOS are off until a OnePlus 13 confirms which one stopped it booting ([BakaSu #55](https://github.com/Bouteillepleine/OnePlus-BakaSu_NMS/issues/55)).
 
 <details>
 <summary><b>ADIOS vs mq-deadline</b>: 43% faster cold app launches under write load (OnePlus 15)</summary>
