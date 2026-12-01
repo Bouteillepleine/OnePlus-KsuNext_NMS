@@ -2965,7 +2965,7 @@ runs:
           REQUIRED_SYMS="$REQUIRED_SYMS CONFIG_AUTOFDO_CLANG"
         fi
         case "${KERNEL_VER}" in
-          6.12|6.6|6.1|5.15|5.10)
+          6.12|6.1|5.15|5.10)
             [ "${{ inputs.enable_bore }}" = "true" ] && REQUIRED_SYMS="$REQUIRED_SYMS CONFIG_SCHED_BORE" ;;
         esac
         # KSU_SUSFS depends on THREAD_INFO_IN_TASK, so olddefconfig silently drops
