@@ -6,7 +6,7 @@
   <default remote="clo-la" revision="dummy_revision" sync-c="true" sync-tags="false"/>
   <project remote="Bouteillepleine" name="AnyKernel3" path="AnyKernel3" revision="suite"/>
   
-  <project remote="origin" name="android_kernel_common_oneplus_sm8850" path="kernel_platform/common" revision="oneplus/sm8850_b_16.0_oneplus_15t" clone-depth="1">
+  <project remote="origin" name="android_kernel_common_oneplus_sm8850" path="kernel_platform/common" revision="844001fb8721c3ee305f17a51628744997f787a0" upstream="refs/heads/oneplus/sm8850_b_16.0_oneplus_15t" clone-depth="1">
     <linkfile dest="kernel_platform/.source_date_epoch_dir" src="."/>
   </project>
   
