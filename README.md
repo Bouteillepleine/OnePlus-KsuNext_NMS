@@ -86,11 +86,11 @@ NoMount redirects files inside the VFS instead, per inode and per app UID, with 
 | Re-Kernel module | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 
 - AutoFDO: 6.12 builds, using the AOSP profile shipped in each kernel tree.
-- MLGO: 6.12 builds. The AOSP clangs used for 5.10, 5.15 and 6.1 ship without the model. SM8750 builds use [our Clang 19.1.2](https://github.com/Bouteillepleine/Clang), which has it built in.
+- MLGO: 6.12 builds. The AOSP clangs used for 5.10, 5.15 and 6.1 ship without the model. On 6.6 it is work in progress; SM8750 builds use [our Clang 19.1.2](https://github.com/Bouteillepleine/Clang), which has it built in.
 - Oryon tuning: SM8750, SM8850 and SM8845 builds are compiled for the Snapdragon Oryon cores.
 - KMI check: each build compares its exported symbol CRCs with the stock kernel's GKI ABI, so a change that would stop vendor modules from loading shows up in the build summary.
 - HMBIRD: patched in on 6.6. On 6.12 the stock sched_ext version is kept on devices that ship it.
-- ADIOS can be switched off at runtime: write `mq-deadline` to `/sys/block/<dev>/queue/scheduler`. BORE can on 6.12, through `sched_bore` in `/proc/sys/kernel`; on 5.10, 5.15 and 6.1 it stays on.
+- ADIOS can be switched off at runtime: write `mq-deadline` to `/sys/block/<dev>/queue/scheduler`. BORE can be switched off on 6.12 through `sched_bore` in `/proc/sys/kernel`; on 5.10, 5.15 and 6.1 it stays on.
 - \* Work in progress: off on that kernel until it boots on a test device. ADIOS did not boot on a OnePlus 11 (5.15), and 5.10 shares that code. On 6.6, BORE, AutoFDO, MLGO and ADIOS are off until a OnePlus 13 confirms which one stopped it booting ([BakaSu #55](https://github.com/Bouteillepleine/OnePlus-BakaSu_NMS/issues/55)).
 
 <details>
