@@ -1260,8 +1260,9 @@ jobs:
           | **ADIOS** | Adaptive Deadline I/O Scheduler: predicts each request's device time, keeps reads ahead of background writes and honours I/O priorities. On a OnePlus 15 under background writes, cold app launches were 43% faster than with mq-deadline. | $ADIOS_STATE |
 
           > AutoFDO and MLGO are pure codegen: no ABI change, no runtime knob. BORE is a scheduler
-          > change and **is** tunable at runtime: \`/proc/sys/kernel/sched_bore\` (1 = on, 0 = off, no
-          > reboot), plus the \`sched_burst_*\` knobs beside it. Measured **0 CRC drift across 19388
+          > change. On 6.12 it can be switched at runtime: \`/proc/sys/kernel/sched_bore\` (1 = on,
+          > 0 = off, no reboot), plus the \`sched_burst_*\` knobs beside it. On 5.10, 5.15 and 6.1 it
+          > stays on. Measured **0 CRC drift across 19388
           > exports**, so no vendor module can fail to load because of it.
           > ADIOS switches back to mq-deadline at runtime too: write \`mq-deadline\` to
           > \`/sys/block/<dev>/queue/scheduler\`.
