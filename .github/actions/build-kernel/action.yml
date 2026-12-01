@@ -501,6 +501,8 @@ runs:
         echo "::group::Set build user/host"
                 
         BUILD_USER="kleaf"
+        # stock OnePlus-built (-o) kernels, unlike Google GKI (-4k)
+        [[ "${OP_UNAME:-}" == *-o-* && "${OP_UNAME:-}" != *-4k ]] && BUILD_USER="build-user"
         BUILD_HOST="build-host"
         
         echo "BUILD_USER=$BUILD_USER" >> "$GITHUB_ENV"
