@@ -27,5 +27,6 @@
   "ntsync": false,
   "blacklist_modules": "oplus_secure_guard_new",
   "uname": "6-g7704a1ae279b-ab15213644-4k",
-  "ktimestamp": "Wed Apr 15 18:09:38 UTC 2026"
+  "ktimestamp": "Wed Apr 15 18:09:38 UTC 2026",
+  "kcompiler": "Android (14043575, +pgo, +bolt, +lto, +mlgo, based on r536225) clang version 19.0.1 (https://android.googlesource.com/toolchain/llvm-project b3a530ec6537146650e42be89f1089e9a3588460), LLD 19.0.1"
 }

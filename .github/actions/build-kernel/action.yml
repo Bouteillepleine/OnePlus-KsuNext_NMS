@@ -2222,7 +2222,8 @@ runs:
         echo "CUSTOM_LOCALVERSION=$CUSTOM_LOCALVERSION" >> "$GITHUB_ENV"
         # stock compiler text in /proc/version when building with a non-stock clang
         if [[ -n "${OP_KCOMPILER:-}" ]]; then
-          sed -i 's/"${CC_VERSION}, ${LD_VERSION}"/"${KBUILD_BUILD_COMPILER:-${CC_VERSION}, ${LD_VERSION}}"/' scripts/mkcompile_h
+          sed -i -e 's/"${CC_VERSION}, ${LD_VERSION}"/"${KBUILD_BUILD_COMPILER:-${CC_VERSION}, ${LD_VERSION}}"/' \
+                 -e 's/"$CC_VERSION, $LD_VERSION"/"${KBUILD_BUILD_COMPILER:-$CC_VERSION, $LD_VERSION}"/' scripts/mkcompile_h
           grep -qF 'KBUILD_BUILD_COMPILER' scripts/mkcompile_h || { echo "::error::scripts/mkcompile_h layout changed"; exit 1; }
           echo "KBUILD_BUILD_COMPILER=$OP_KCOMPILER" >> "$GITHUB_ENV"
           echo "LINUX_COMPILER: $OP_KCOMPILER"
