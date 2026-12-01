@@ -744,10 +744,10 @@ runs:
         # unusable by another, and model+kernel+clang alone cannot tell them apart: the
         # restore then reports a hit, misses ~100% of it, and saves over the bucket the
         # other variant restores next. Both variants pay a full cold build, forever.
-        # ktimestamp is excluded on purpose -- it only reaches compile.h, one object.
+        # ktimestamp/kcompiler are excluded on purpose -- they only reach compile.h, one object.
         # The KSU sha is excluded too: it moves almost daily, and ccache already keys
         # each object on its own inputs, so a new commit only recompiles what it touched.
-        cfg="$(jq -Sc 'del(.ktimestamp)' <<<"$FP_CONFIG")"
+        cfg="$(jq -Sc 'del(.ktimestamp, .kcompiler)' <<<"$FP_CONFIG")"
         fp="$(printf '%s\0' \
           "$FP_OPT" "$FP_MLGO" "$FP_AFDO" "$FP_ADIOS" "$FP_BORE" "$FP_BORE_ON" \
           "$FP_SPOOF" "$FP_SUSFS" "$FP_NOMOUNT" "$FP_PATCHES" "$cfg" \
@@ -2220,6 +2220,13 @@ runs:
         mkdir -p out
         CUSTOM_LOCALVERSION="-${ANDROID_VER}-${OP_UNAME}"
         echo "CUSTOM_LOCALVERSION=$CUSTOM_LOCALVERSION" >> "$GITHUB_ENV"
+        # stock compiler text in /proc/version when building with a non-stock clang
+        if [[ -n "${OP_KCOMPILER:-}" ]]; then
+          sed -i 's/"${CC_VERSION}, ${LD_VERSION}"/"${KBUILD_BUILD_COMPILER:-${CC_VERSION}, ${LD_VERSION}}"/' scripts/mkcompile_h
+          grep -qF 'KBUILD_BUILD_COMPILER' scripts/mkcompile_h || { echo "::error::scripts/mkcompile_h layout changed"; exit 1; }
+          echo "KBUILD_BUILD_COMPILER=$OP_KCOMPILER" >> "$GITHUB_ENV"
+          echo "LINUX_COMPILER: $OP_KCOMPILER"
+        fi
 
     - name: Disable GPUEB
       shell: bash

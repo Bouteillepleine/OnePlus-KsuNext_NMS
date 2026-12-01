@@ -27,5 +27,6 @@
   "ntsync": false,
   "blacklist_modules": "",
   "uname": "8-g7e1f3c083cc6-abogki467167594-4k",
-  "ktimestamp": "Mon Dec  8 04:00:43 UTC 2025"
+  "ktimestamp": "Mon Dec  8 04:00:43 UTC 2025",
+  "kcompiler": "Android (11368308, +pgo, +bolt, +lto, +mlgo, based on r510928) clang version 18.0.0 (https://android.googlesource.com/toolchain/llvm-project 477610d4d0d988e69dbc3fae4fe86bff3f07f2b5), LLD 18.0.0"
 }
