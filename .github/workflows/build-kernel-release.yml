@@ -1140,7 +1140,7 @@ jobs:
           fi
 
           if [ "${{ inputs.enable_bore }}" = "true" ]; then
-            if [ "${{ inputs.bore_default_on }}" = "true" ]; then BORE_STATE="compiled in and **active from boot**"; else BORE_STATE="compiled in but **dormant**, enable at \`/proc/sys/kernel/sched_bore\`"; fi
+            if [ "${{ inputs.bore_default_on }}" = "true" ]; then BORE_STATE="compiled in and **active from boot**; off on 6.6"; else BORE_STATE="compiled in but **dormant**, enable at \`/proc/sys/kernel/sched_bore\`"; fi
           else
             BORE_STATE="not built into this release"
           fi
@@ -1231,7 +1231,7 @@ jobs:
 
           ADIOS_VER=$(grep -m1 -ohE 'ADIOS_VERSION "[^"]+"' "$CVE_TMP"/kp/experimental/adios_ioscheduler_6.12.patch 2>/dev/null | cut -d'"' -f2 || true)
           if [ "${{ inputs.enable_adios }}" = "true" ]; then
-            ADIOS_STATE="**${ADIOS_VER:-built in}**, the default I/O scheduler on every kernel"
+            ADIOS_STATE="**${ADIOS_VER:-built in}**, the default I/O scheduler on 6.12 and 6.1; off on 6.6, 5.15 and 5.10"
           else
             ADIOS_STATE="not built into this release"
           fi
@@ -1254,8 +1254,8 @@ jobs:
 
           | | What it does | Where |
           |---|---|---|
-          | **AutoFDO** | Profile-guided codegen using Google's own AOSP profile, matched to each kernel sublevel. Hot/cold code is split so the hot path stays in cache. | automatic on targets whose tree ships a profile |
-          | **MLGO** | ML-guided register allocation (the AOT eviction model inside AOSP clang). | automatic where the toolchain carries the model |
+          | **AutoFDO** | Profile-guided codegen using Google's own AOSP profile, matched to each kernel sublevel. Hot/cold code is split so the hot path stays in cache. | automatic on targets whose tree ships a profile; off on 6.6 |
+          | **MLGO** | ML-guided register allocation (the AOT eviction model inside AOSP clang). | automatic where the toolchain carries the model; off on 6.6 |
           | **BORE** | Burst-Oriented Response Enhancer: the scheduler favours tasks that burn less CPU in a burst, which tends to help interactive work (UI, compositor, games) under load. | $BORE_STATE |
           | **ADIOS** | Adaptive Deadline I/O Scheduler: predicts each request's device time, keeps reads ahead of background writes and honours I/O priorities. On a OnePlus 15 under background writes, cold app launches were 43% faster than with mq-deadline. | $ADIOS_STATE |
 
@@ -1429,7 +1429,7 @@ jobs:
           
           ### 🚀 Performance & Networking
           - BBR, CAKE/PIE qdiscs, WireGuard, IP Set, IPv6 NAT, TTL.
-          - ADIOS I/O scheduler (default) and BORE CPU scheduler.
+          - ADIOS I/O scheduler (6.12 and 6.1) and BORE CPU scheduler (all but 6.6).
           - LTO + ccache builds, general memory/I/O/scheduler tuning.
           
           ### 🔧 System
@@ -1494,6 +1494,10 @@ jobs:
           ---
           <sub>Build: $(date -u '+%Y-%m-%d %H:%M UTC') · run \`${{ github.run_id }}\` · [workflow log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})</sub>
           EOF
+          if [ -s .github/release-changelog.md ]; then
+            awk -v f=.github/release-changelog.md '!d && /^---$/ { print "## 📝 What changed"; print ""; while ((getline l < f) > 0) print l; print ""; d = 1 } { print }' release_notes.md > release_notes.tmp
+            mv release_notes.tmp release_notes.md
+          fi
           echo "--- Final Release Notes ---"
           cat release_notes.md
 
