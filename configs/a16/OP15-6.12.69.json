@@ -7,7 +7,7 @@
   "kernel_version": "6.12",
   "os_version": "A16",
   "lto": "none",
-  "zyc_compiler": "",
+  "zyc_compiler": "https://github.com/Bouteillepleine/Clang/releases/download/19.1.2-20261202-release/Clang-19.1.2-20261202.tar.gz",
   "c_compiler": "kernel_platform/prebuilts/clang/host/linux-x86/clang-r547379/bin",
   "rust_compiler": "kernel_platform/prebuilts/rust/linux-x86/1.82.0.p2/bin",
   "bindgen": "",

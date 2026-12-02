@@ -2221,12 +2221,23 @@ runs:
         CUSTOM_LOCALVERSION="-${ANDROID_VER}-${OP_UNAME}"
         echo "CUSTOM_LOCALVERSION=$CUSTOM_LOCALVERSION" >> "$GITHUB_ENV"
         # stock compiler text in /proc/version when building with a non-stock clang
-        if [[ -n "${OP_KCOMPILER:-}" ]]; then
+        kc="${OP_KCOMPILER:-}"
+        if [[ -z "$kc" && -n "${OP_ZYC_COMPILER:-}" ]]; then
+          # no kcompiler: take what the config's stock clang would print (mkcompile_h format)
+          stock="$CONFIG_FOLDER/${OP_C_COMPILER:-}"
+          [[ -n "${OP_C_COMPILER:-}" && -x "$stock/clang" && -x "$stock/ld.lld" ]] \
+            || { echo "::error::zyc_compiler without kcompiler needs c_compiler's clang and ld.lld"; exit 1; }
+          cc_text="$("$stock/clang" --version | head -n 1)"
+          ld_text="$(LC_ALL=C "$stock/ld.lld" -v | head -n 1 | sed -e 's/(compatible with [^)]*)//' -e 's/[[:space:]]*$//')"
+          [[ -n "$cc_text" && -n "$ld_text" ]] || { echo "::error::could not read the stock clang version"; exit 1; }
+          kc="$cc_text, $ld_text"
+        fi
+        if [[ -n "$kc" ]]; then
           sed -i -e 's/"${CC_VERSION}, ${LD_VERSION}"/"${KBUILD_BUILD_COMPILER:-${CC_VERSION}, ${LD_VERSION}}"/' \
                  -e 's/"$CC_VERSION, $LD_VERSION"/"${KBUILD_BUILD_COMPILER:-$CC_VERSION, $LD_VERSION}"/' scripts/mkcompile_h
           grep -qF 'KBUILD_BUILD_COMPILER' scripts/mkcompile_h || { echo "::error::scripts/mkcompile_h layout changed"; exit 1; }
-          echo "KBUILD_BUILD_COMPILER=$OP_KCOMPILER" >> "$GITHUB_ENV"
-          echo "LINUX_COMPILER: $OP_KCOMPILER"
+          echo "KBUILD_BUILD_COMPILER=$kc" >> "$GITHUB_ENV"
+          echo "LINUX_COMPILER: $kc"
         fi
 
     - name: Disable GPUEB
