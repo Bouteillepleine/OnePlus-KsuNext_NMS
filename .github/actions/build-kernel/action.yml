@@ -2377,8 +2377,7 @@ runs:
         # refs to ifdef'd-away symbols, 0 export delta, and sched_entity KABI
         # slot 1 free everywhere (all four slots plain ANDROID_KABI_RESERVE).
         case "${KERNEL_VER}" in
-          6.12|6.1|5.15|5.10) ;;
-          6.6) echo "   BORE off on 6.6: not boot-proven, OP13 bootloops with it"; echo "::endgroup::"; exit 0 ;;
+          6.12|6.6|6.1|5.15|5.10) ;;
           *) echo "   no BORE patch for ${KERNEL_VER}; skipping"; echo "::endgroup::"; exit 0 ;;
         esac
 
@@ -2584,8 +2583,11 @@ runs:
           "6.12")
             PATCH_FILE="$ADIOS_PATCHES_FOLDER/adios_ioscheduler_6.12.patch"
             ;;
-          "6.6"|"5.15"|"5.10")
-            # 5.15 bootloops the OP11; 5.10 shares its backport; 6.6 is unproven
+          "6.6")
+            PATCH_FILE="$ADIOS_PATCHES_FOLDER/adios_ioscheduler_6.6.patch"
+            ;;
+          "5.15"|"5.10")
+            # 5.15 bootloops the OP11; 5.10 shares its backport
             echo "   ADIOS off on ${KERNEL_VER}: not boot-proven"
             echo "::endgroup::"
             exit 0
@@ -2783,8 +2785,6 @@ runs:
         MLGO_ROUTE=none
         if [ "${{ inputs.enable_mlgo }}" = false ]; then
           echo "   MLGO regalloc advisor off: enable_mlgo=false"
-        elif [ "$OP_KERNEL_VERSION" = 6.6 ]; then
-          echo "   MLGO regalloc advisor off on 6.6: not boot-proven"
         else
           MLGO_PROBE="${RUNNER_TEMP:-/tmp}/mlgo_probe.c"
           MLGO_ERR="${RUNNER_TEMP:-/tmp}/mlgo_probe.err"
@@ -2865,7 +2865,7 @@ runs:
           echo "   AutoFDO off: enable_afdo=false"
           AFDO_BRANCH=disabled
         elif [ "$OP_KERNEL_VERSION" = 6.6 ]; then
-          echo "   AutoFDO off on 6.6: not boot-proven"
+          echo "   AutoFDO off on 6.6: it bootloops the OnePlus 13"
           AFDO_BRANCH=disabled
         fi
         case "$AFDO_BRANCH" in
@@ -2965,7 +2965,7 @@ runs:
           REQUIRED_SYMS="$REQUIRED_SYMS CONFIG_AUTOFDO_CLANG"
         fi
         case "${KERNEL_VER}" in
-          6.12|6.1|5.15|5.10)
+          6.12|6.6|6.1|5.15|5.10)
             [ "${{ inputs.enable_bore }}" = "true" ] && REQUIRED_SYMS="$REQUIRED_SYMS CONFIG_SCHED_BORE" ;;
         esac
         # KSU_SUSFS depends on THREAD_INFO_IN_TASK, so olddefconfig silently drops
