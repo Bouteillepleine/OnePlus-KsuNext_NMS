@@ -1,5 +1,3 @@
-- **Boot fix, 5.15 / 5.10:** ADIOS is off. On a OnePlus 11 (5.15), nm1.36.8-r2 did not boot because of it.
-- **Boot fix, 6.6** (OnePlus 13 / 13S / 13T, Ace 5 Pro / Ultra, Ace 6, Nord 6, Turbo 6, Pad 2 / 2 Pro / 3): BORE, AutoFDO, MLGO and ADIOS are off. That is the feature set of nm1.34.6-r2, the last build confirmed to boot on a OnePlus 13 ([BakaSu #55](https://github.com/Bouteillepleine/OnePlus-BakaSu_NMS/issues/55)). They return once tested on a 6.6 device.
-- **6.12 and 6.1:** unchanged. BORE and ADIOS are device-tested there.
-- **Stock `uname -a`:** the release string, build timestamp, build user and compiler text now match each device's stock OTA kernel.
-- **Stock GKI base:** OnePlus 15 6.12.69, Ace 6T, 15R and 15T build on the exact common-kernel commit their stock kernels ship.
+- **6.6** (OnePlus 13 / 13S / 13T, Ace 5 Pro / Ultra, Ace 6, Nord 6, Turbo 6, Pad 2 / 2 Pro / 3): BORE, MLGO and ADIOS are back on. AutoFDO stays off there because it bootloops the OnePlus 13 ([BakaSu #55](https://github.com/Bouteillepleine/OnePlus-BakaSu_NMS/issues/55)).
+- **5.15 / 5.10:** ADIOS stays off while the OnePlus 11 bootloop is fixed.
+- **6.12 and 6.1:** unchanged.
