@@ -1231,7 +1231,7 @@ jobs:
 
           ADIOS_VER=$(grep -m1 -ohE 'ADIOS_VERSION "[^"]+"' "$CVE_TMP"/kp/experimental/adios_ioscheduler_6.12.patch 2>/dev/null | cut -d'"' -f2 || true)
           if [ "${{ inputs.enable_adios }}" = "true" ]; then
-            ADIOS_STATE="**${ADIOS_VER:-built in}**, the default I/O scheduler on 6.12, 6.6 and 6.1; off on 5.15 and 5.10"
+            ADIOS_STATE="**${ADIOS_VER:-built in}**, the default I/O scheduler on every kernel"
           else
             ADIOS_STATE="not built into this release"
           fi
@@ -1430,7 +1430,7 @@ jobs:
           
           ### 🚀 Performance & Networking
           - BBR, CAKE/PIE qdiscs, WireGuard, IP Set, IPv6 NAT, TTL.
-          - ADIOS I/O scheduler (6.12, 6.6 and 6.1) and BORE CPU scheduler.
+          - ADIOS I/O scheduler (default) and BORE CPU scheduler.
           - LTO + ccache builds, general memory/I/O/scheduler tuning.
           
           ### 🔧 System

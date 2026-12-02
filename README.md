@@ -59,7 +59,7 @@ NoMount redirects files inside the VFS instead, per inode and per app UID, with 
 
 ## Features
 
-✅ every build · ☑️ some devices · ⚙️ opt-in · – to be selected · \* work in progress
+✅ every build · ☑️ some devices · ⚙️ opt-in · – to be selected
 
 | Feature | 5.10 | 5.15 | 6.1 | 6.6 | 6.12 |
 |---|:-:|:-:|:-:|:-:|:-:|
@@ -68,7 +68,7 @@ NoMount redirects files inside the VFS instead, per inode and per app UID, with 
 | SUSFS v2.4.0 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Critical CVE fixes | 9 | 13 | 18 | 19 | 17 |
 | BORE CPU scheduler | ✅ | ✅ | ✅ | ✅ | ✅ |
-| ADIOS I/O scheduler | –\* | –\* | ✅ | ✅ | ✅ |
+| ADIOS I/O scheduler | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BBRv3 and ECN (TCP) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | WireGuard | ✅ | ✅ | ✅ | ✅ | ✅ |
 | IP sets, IPv6 NAT, TTL target | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -91,7 +91,6 @@ NoMount redirects files inside the VFS instead, per inode and per app UID, with 
 - KMI check: each build compares its exported symbol CRCs with the stock kernel's GKI ABI, so a change that would stop vendor modules from loading shows up in the build summary.
 - HMBIRD: patched in on 6.6. On 6.12 the stock sched_ext version is kept on devices that ship it.
 - ADIOS can be switched off at runtime: write `mq-deadline` to `/sys/block/<dev>/queue/scheduler`. BORE can be switched off on 6.12 through `sched_bore` in `/proc/sys/kernel`; on 5.10, 5.15 and 6.1 it stays on.
-- \* Work in progress: off on that kernel until it boots on a test device. ADIOS did not boot on a OnePlus 11 (5.15), and 5.10 shares that code.
 
 <details>
 <summary><b>ADIOS vs mq-deadline</b>: 43% faster cold app launches under write load (OnePlus 15)</summary>

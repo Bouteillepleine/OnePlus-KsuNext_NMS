@@ -2586,11 +2586,11 @@ runs:
           "6.6")
             PATCH_FILE="$ADIOS_PATCHES_FOLDER/adios_ioscheduler_6.6.patch"
             ;;
-          "5.15"|"5.10")
-            # 5.15 bootloops the OP11; 5.10 shares its backport
-            echo "   ADIOS off on ${KERNEL_VER}: not boot-proven"
-            echo "::endgroup::"
-            exit 0
+          "5.15")
+            PATCH_FILE="$ADIOS_PATCHES_FOLDER/adios_ioscheduler_5.15.patch"
+            ;;
+          "5.10")
+            PATCH_FILE="$ADIOS_PATCHES_FOLDER/adios_ioscheduler_5.10.patch"
             ;;
           "6.1")
             if [ "${TKERNEL_VER:-}" = "6.1.115" ] \

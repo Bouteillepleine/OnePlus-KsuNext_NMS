@@ -1,3 +1,3 @@
 - **6.6** (OnePlus 13 / 13S / 13T, Ace 5 Pro / Ultra, Ace 6, Nord 6, Turbo 6, Pad 2 / 2 Pro / 3): BORE, MLGO and ADIOS are back on. AutoFDO stays off there because it bootloops the OnePlus 13 ([BakaSu #55](https://github.com/Bouteillepleine/OnePlus-BakaSu_NMS/issues/55)).
-- **5.15 / 5.10:** ADIOS stays off while the OnePlus 11 bootloop is fixed.
+- **5.15 / 5.10:** ADIOS is back, fixed. On these kernels the block layer also passed flush requests to ADIOS, which crashed on the first `fsync` at boot (the OnePlus 11 bootloop in nm1.36.8-r2).
 - **6.12 and 6.1:** unchanged.
