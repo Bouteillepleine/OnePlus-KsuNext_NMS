@@ -36,9 +36,7 @@ Two downloads. The kernel works on its own; install NoMount Suite on top to turn
 
 ## NoMount
 
-Most hiding tools swap files in with an overlay or a bind mount. Each one shows up in `/proc/mounts` and leaves an `st_dev` mismatch.
-
-NoMount redirects files inside the VFS instead, per inode and per app UID, with no mount at all. Rules, per-app hiding and health checks live in its WebUI, inside your manager.
+NoMount Suite redirects files inside the VFS instead, per inode and per app UID, with no mount at all. Rules, per-app hiding and health checks live in its WebUI, inside your manager.
 
 <table>
   <tr>
