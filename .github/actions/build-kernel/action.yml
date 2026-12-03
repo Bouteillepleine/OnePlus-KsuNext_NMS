@@ -1956,8 +1956,9 @@ runs:
         cd "$COMMON_KERNEL_FOLDER"
         
         echo "Applying patch to enable SYSVIPC without breaking ABI"
-        case "$OP_BRANCH" in
-          nms/sm8850|nms/sm8845)
+        [ "$KERNEL_VER" = "6.12" ] && ds_branch=a16-6.12 || ds_branch="$OP_BRANCH"
+        case "$ds_branch" in
+          a16-6.12)
             patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/droidspaces/fix_sysvipc_kabi_a16-6.12.patch"
             ;;
           nms/sm8550|nms/sm7550)
