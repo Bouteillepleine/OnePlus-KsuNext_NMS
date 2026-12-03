@@ -21,7 +21,7 @@ Based on [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/One
 
 ## What's in a release
 
-Two downloads. Flash the kernel, then install NoMount Suite on top.
+Two downloads. The kernel works on its own; install NoMount Suite on top to turn on NoMount.
 
 | | Kernel | NoMount Suite |
 |---|---|---|
@@ -30,7 +30,7 @@ Two downloads. Flash the kernel, then install NoMount Suite on top.
 | Install with | Kernel Flasher | KernelSU Next Manager → Modules → Install from storage |
 
 > [!IMPORTANT]
-> You need both. The kernel ships NoMount dormant; the Suite switches it on and holds your rules, the WebUI and the spoofing.
+> The kernel can be flashed alone, but NoMount stays dormant: no hiding, rules, WebUI or spoofing. The Suite switches it on.
 
 **[Download the latest release](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/latest)**
 
@@ -208,6 +208,8 @@ You need an unlocked bootloader, a backup of your stock `boot.img`, and [Kernel 
 4. In the manager: Modules → Install from storage → `00_NoMount-Module-…zip`. If another metamodule is installed, remove it and reboot first.
 5. Reboot, then open NoMount Suite in the manager. The WebUI should show Active.
 
+Steps 4 and 5 are optional. Without them the kernel runs fine, but NoMount hides nothing.
+
 If three boots in a row never finish, NoMount disables itself and the fourth comes up without it.
 
 > [!NOTE]
@@ -215,13 +217,13 @@ If three boots in a row never finish, NoMount disables itself and the fourth com
 
 ## Updating and removing
 
-- Update: flash the new kernel ZIP and NoMount Suite together.
+- Update: flash the new kernel ZIP, and NoMount Suite with it if you use it.
 - After an OTA: the update restores the stock kernel, so flash the release again.
 - Remove: delete NoMount Suite in the manager and reboot, then flash your stock `boot.img` (or take an OTA).
 
 ## FAQ
 
-**Do I need the module?** Yes. Without NoMount Suite the kernel hides nothing.
+**Do I need the module?** No, the kernel works alone. But without NoMount Suite it hides nothing, so you lose the whole point of NoMount.
 
 **Can I flash only the module on my current kernel?** No. NoMount has to be compiled in (`CONFIG_NOMOUNT=y`).
 

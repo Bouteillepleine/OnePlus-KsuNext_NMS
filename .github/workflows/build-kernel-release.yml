@@ -1147,7 +1147,7 @@ jobs:
           cat << EOF > release_notes.md
           # KernelSU Next 📦 NoMount (v$NOMOUNT_VERSION)
           
-          **A custom OnePlus kernel + a mountless hiding add-on.** Two downloads: flash the kernel, then add the module on top. For OxygenOS and ColorOS 16 and 17.
+          **A custom OnePlus kernel + a mountless hiding add-on.** The kernel works alone; add the module on top for NoMount. For OxygenOS and ColorOS 16 and 17.
 
           ---
 
@@ -1158,9 +1158,9 @@ jobs:
           | 1️⃣ **Kernel** | \`AK3_<device>_…zip\` (pick yours below) | built by this repo's CI | Kernel Flasher / KernelSU Next Manager |
           | 2️⃣ **NoMount Suite** | \`$MOD_ASSET\` | the separate [NoMount project](${{ github.server_url }}/${MOD_REPO}/releases/latest) | KernelSU Next Manager → Modules → Install from storage |
 
-          > The kernel has NoMount **compiled in but dormant**. The **NoMount Suite module activates it**. You need both.
+          > The kernel works on its own, but NoMount is **compiled in and dormant**. Without the **NoMount Suite module** it hides nothing.
 
-          ## 🔴 Step 2 (required): install NoMount Suite
+          ## 🟢 Step 2 (needed for hiding): install NoMount Suite
 
           After flashing the kernel and rebooting:
 

@@ -11,9 +11,9 @@
 
 ## 内核 + 附加模块
 
-每个 Release 包含两部分，**缺一不可**：
+每个 Release 包含两部分：
 
-- **内核**：`AK3_<机型>_….zip`，已编译 `CONFIG_NOMOUNT=y`。单独刷入时 NoMount 处于休眠状态，不会生效。
+- **内核**：`AK3_<机型>_….zip`，已编译 `CONFIG_NOMOUNT=y`。可单独刷入使用，但 NoMount 将处于休眠状态，不提供任何隐藏。
 - **NoMount Suite**：`00_NoMount-Module-vX.Y.Z.zip`（位于 Assets 列表顶部），负责启用 NoMount，并提供规则、WebUI 与伪装功能。
 
 ## 功能
@@ -64,6 +64,8 @@ KMI 检查：每次构建都会将导出符号的 CRC 与原厂内核的 GKI ABI
 3. 安装 Release 中附带的 KernelSU Next 管理器 APK（普通版或 spoofed 版，二选一）。请使用附带的版本：管理器与内核驱动必须来自同一构建，否则无法通信。
 4. KernelSU Next 管理器 → **模块 → 从本地安装** → 选择 `00_NoMount-Module-…zip`。如已安装其他元模块（metamodule），请先删除并重启：同一时间只能启用一个。
 5. 重启后打开 KernelSU Next 管理器 → NoMount Suite → 打开，WebUI 应显示 **Active**。
+
+第 4、5 步可跳过：内核照常运行，但 NoMount 不提供任何隐藏。
 
 连续三次启动未完成时，NoMount 会自动停用，第四次启动将不再加载它。
 
