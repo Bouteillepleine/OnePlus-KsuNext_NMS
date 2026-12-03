@@ -260,7 +260,7 @@ Actions → Build and Release OnePlus Kernels → Run workflow. Root option:
 - [NTSync](https://docs.kernel.org/userspace-api/ntsync.html) by Elizabeth Figura (CodeWeavers), Android backport by [luigimak](https://github.com/luigimak)
 - [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) by Ravindu Deshan (ravindu644), KMI-safe SYSVIPC patches by [nullptr-t-oss](https://github.com/nullptr-t-oss) and [lateautumn233](https://github.com/lateautumn233)
 - Extra optimisation patches by [Sultan Alsawaf](https://github.com/kerneltoast), [Panchajanya1999](https://github.com/Panchajanya1999), [ztc1997](https://github.com/ztc1997), Arjan van de Ven and others
-- [ZyC Clang](https://github.com/ZyCromerZ/Clang) by ZyCromerZ, the base of [our Clang fork](https://github.com/Bouteillepleine/Clang) used for the OnePlus 13, 13S, 13T, Ace 5 Pro, Ace 6, Pad 2 Pro and Pad 3 builds
+- [ZyC Clang](https://github.com/ZyCromerZ/Clang) by ZyCromerZ, the base of [our Clang fork](https://github.com/Bouteillepleine/Clang) used for the Qualcomm 6.1, 6.6 and 6.12 builds
 - [Re-Kernel](https://github.com/Sakion-Team/Re-Kernel) by Sakion Team
 - Community testers and contributors
 
