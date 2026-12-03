@@ -59,7 +59,7 @@ NoMount redirects files inside the VFS instead, per inode and per app UID, with 
 
 ## Features
 
-✅ every build · ☑️ some devices · ⚙️ opt-in · – to be selected
+✅ every build · ☑️ some devices · ⚙️ opt-in · – not available
 
 | Feature | 5.10 | 5.15 | 6.1 | 6.6 | 6.12 |
 |---|:-:|:-:|:-:|:-:|:-:|
