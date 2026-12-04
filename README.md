@@ -193,9 +193,6 @@ The builds cover OxygenOS and ColorOS 16 and 17.
 
 Each release's `00_DOWNLOADS.md` lists every ZIP with its SHA256.
 
-> [!CAUTION]
-> Match your whole `uname -r` to the ZIP, not just the kernel version. On the OnePlus 15, a ZIP from the wrong side of 16.0.10.601 stops at the splash screen. See [compatibility.md](compatibility.md).
-
 ## Installation
 
 You need an unlocked bootloader, a backup of your stock `boot.img`, and [Kernel Flasher](https://github.com/fatalcoder524/KernelFlasher/releases).

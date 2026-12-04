@@ -48,8 +48,7 @@ KMI 检查：每次构建都会将导出符号的 CRC 与原厂内核的 GKI ABI
 
 各项说明与可选功能见 [英文 README](README.md#features)。
 
-> [!CAUTION]
-> 请用完整的 `uname -r` 匹配 ZIP，而不只是内核版本号。OnePlus 15 上若刷入 16.0.10.601 另一侧的 ZIP，会卡在开机画面。详见 [compatibility.md](compatibility.md)。每个 Release 的 `00_DOWNLOADS.md` 列出了全部 ZIP 及其 SHA256。
+每个 Release 的 `00_DOWNLOADS.md` 列出了全部 ZIP 及其 SHA256。
 
 内核 ZIP 的命名为 `AK3_<机型>_<GKI 分支>-<内核版本>_<root>_<root 构建号>_NMS_<NoMount 版本>.zip`，例如 `AK3_OP15_android16-6.12.69_KSUN_33749_NMS_1.36.8.zip`。
 
