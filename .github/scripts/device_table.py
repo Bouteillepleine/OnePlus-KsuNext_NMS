@@ -48,4 +48,4 @@ print()
 print("| Kernel | Devices |")
 print("|---|---|")
 for g in order:
-    print(f"| `{g}` | {', '.join(sorted(lines[g], key=key))} |")
+    print(f"| `{g}` | {', '.join("OnePlus " + n for n in sorted(lines[g], key=key))} |")

@@ -155,11 +155,11 @@ log lists the result per CVE.
 
 | Kernel | Devices |
 |---|---|
-| `android16-6.12` | 15, 15R, 15T, Ace 6 Ultra, Ace 6T, Pad 3 Pro, Pad 4, Pad Lite |
-| `android15-6.6` | 13, 13S, 13T, Nord 6, Ace 5 Pro, Ace 5 Ultra, Ace 6, Turbo 6, Pad 2 (MT6991), Pad 2 Pro, Pad 3 (SM8750) |
-| `android14-6.1` | 12, 13R, Nord 4, Nord CE4 Lite, Nord 5, Nord CE5, Nord CE6, Nord CE6 Lite, Ace 3 Pro, Ace 3V, Ace 5, Ace 5 Racing, Turbo 6V, Turbo 6X, Pad 2 (SM8650), Pad Go 2, Pad 3 (MT6897), Pad Pro |
-| `android13-5.15` | 11, 12R, Open, Nord CE4, Ace 2 Pro, Ace 3 |
-| `android12-5.10` | 10 Pro, 11R, Nord 3, Ace 2, Ace 2V, Pad (MT6983) |
+| `android16-6.12` | OnePlus 15, OnePlus 15R, OnePlus 15T, OnePlus Ace 6 Ultra, OnePlus Ace 6T, OnePlus Pad 3 Pro, OnePlus Pad 4, OnePlus Pad Lite |
+| `android15-6.6` | OnePlus 13, OnePlus 13S, OnePlus 13T, OnePlus Nord 6, OnePlus Ace 5 Pro, OnePlus Ace 5 Ultra, OnePlus Ace 6, OnePlus Turbo 6, OnePlus Pad 2 (MT6991), OnePlus Pad 2 Pro, OnePlus Pad 3 (SM8750) |
+| `android14-6.1` | OnePlus 12, OnePlus 13R, OnePlus Nord 4, OnePlus Nord CE4 Lite, OnePlus Nord 5, OnePlus Nord CE5, OnePlus Nord CE6, OnePlus Nord CE6 Lite, OnePlus Ace 3 Pro, OnePlus Ace 3V, OnePlus Ace 5, OnePlus Ace 5 Racing, OnePlus Turbo 6V, OnePlus Turbo 6X, OnePlus Pad 2 (SM8650), OnePlus Pad Go 2, OnePlus Pad 3 (MT6897), OnePlus Pad Pro |
+| `android13-5.15` | OnePlus 11, OnePlus 12R, OnePlus Open, OnePlus Nord CE4, OnePlus Ace 2 Pro, OnePlus Ace 3 |
+| `android12-5.10` | OnePlus 10 Pro, OnePlus 11R, OnePlus Nord 3, OnePlus Ace 2, OnePlus Ace 2V, OnePlus Pad (MT6983) |
 
 A kernel ZIP is named `AK3_<device>_<GKI branch>-<kernel version>_<root>_<root build>_NMS_<NoMount version>.zip`, for example `AK3_OP15_android16-6.12.69_KSUN_33749_NMS_1.36.8.zip`.
 
