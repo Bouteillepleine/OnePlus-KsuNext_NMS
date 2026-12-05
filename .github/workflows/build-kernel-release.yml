@@ -912,7 +912,7 @@ jobs:
       REPO_NAME: ${{ github.event.repository.name }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       NOMOUNT_VERSION: ${{ needs.set-op-model.outputs.nomount_version }}
-      RELEASE_NAME: 'KernelSU Next 📦 NoMount (v${{ needs.set-op-model.outputs.nomount_version }})'
+      RELEASE_NAME: 'KernelSU Next · NMS ${{ needs.set-op-model.outputs.nomount_version }}'
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@v6
@@ -1144,10 +1144,22 @@ jobs:
           else
             BORE_STATE="not built into this release"
           fi
+          SUSFS_VER='${{ needs.set-op-model.outputs.susfs_version }}'
+          [[ "$SUSFS_VER" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || SUSFS_VER=""
+          for z in downloaded-artifacts/AK3_*.zip; do
+            [ -z "$SUSFS_VER" ] || break
+            [ -f "$z" ] || continue
+            SUSFS_VER=$(unzip -p "$z" '*_A1[0-9].txt' 2>/dev/null | grep -m1 -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)
+          done
+          RELEASE_TITLE="KernelSU Next · ${SUSFS_VER:+SUSFS $SUSFS_VER · }NMS $NOMOUNT_VERSION"
+          echo "RELEASE_TITLE=$RELEASE_TITLE" >> "$GITHUB_ENV"
           cat << EOF > release_notes.md
-          # KernelSU Next 📦 NoMount (v$NOMOUNT_VERSION)
+          # $RELEASE_TITLE
           
-          **A custom OnePlus kernel + a mountless hiding add-on.** The kernel works alone; add the module on top for NoMount. For OxygenOS and ColorOS 16 and 17.
+          **OnePlus kernels with KernelSU Next root, SUSFS, the BORE and ADIOS schedulers, BBRv3 and critical CVE fixes.** For OxygenOS and ColorOS 16 and 17. NoMount is built in too, and stays off unless you install its module.
+          EOF
+
+          cat << EOF > nomount_section.md
 
           ---
 
@@ -1155,12 +1167,12 @@ jobs:
 
           | | Download | Where it's from | How to install |
           |---|---|---|---|
-          | 1️⃣ **Kernel** | \`AK3_<device>_…zip\` (pick yours below) | built by this repo's CI | Kernel Flasher / KernelSU Next Manager |
+          | 1️⃣ **Kernel** | \`AK3_<device>_…zip\` (pick yours above) | built by this repo's CI | Kernel Flasher / KernelSU Next Manager |
           | 2️⃣ **NoMount Suite** | \`$MOD_ASSET\` | the separate [NoMount project](${{ github.server_url }}/${MOD_REPO}/releases/latest) | KernelSU Next Manager → Modules → Install from storage |
 
           > The kernel works on its own, but NoMount is **compiled in and dormant**. Without the **NoMount Suite module** it hides nothing.
 
-          ## 🟢 Step 2 (needed for hiding): install NoMount Suite
+          ## 🫥 Optional: NoMount Suite (needed for hiding)
 
           After flashing the kernel and rebooting:
 
@@ -1175,7 +1187,7 @@ jobs:
 
           if compgen -G "downloaded-artifacts/ReKernel_*.zip" > /dev/null; then
           RK_LIST=$(for z in downloaded-artifacts/ReKernel_*.zip; do echo "- \`$(basename "$z")\`"; done)
-          cat << EOF >> release_notes.md
+          cat << EOF >> nomount_section.md
 
           ## 🧊 Optional: Re-Kernel module
 
@@ -1189,15 +1201,8 @@ jobs:
           EOF
           fi
 
-          SUSFS_VER='${{ needs.set-op-model.outputs.susfs_version }}'
-          [[ "$SUSFS_VER" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || SUSFS_VER=""
-          for z in downloaded-artifacts/AK3_*.zip; do
-            [ -z "$SUSFS_VER" ] || break
-            [ -f "$z" ] || continue
-            SUSFS_VER=$(unzip -p "$z" '*_A1[0-9].txt' 2>/dev/null | grep -m1 -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)
-          done
           if [ -n "$SUSFS_VER" ]; then
-          cat << EOF >> release_notes.md
+          cat << EOF >> features_section.md
 
           ## 🧷 SUSFS
 
@@ -1226,7 +1231,7 @@ jobs:
               cat "$CVE_TMP/table.md"
               echo ""
               echo "</details>"
-            } >> release_notes.md
+            } >> features_section.md
           fi
 
           ADIOS_VER=$(grep -m1 -ohE 'ADIOS_VERSION "[^"]+"' "$CVE_TMP"/kp/experimental/adios_ioscheduler_6.12.patch 2>/dev/null | cut -d'"' -f2 || true)
@@ -1248,7 +1253,7 @@ jobs:
           RN_TS='${{ inputs.build_timestamp }}'
           if [ -z "$RN_TS" ]; then RN_TS="auto (build time)"; else RN_TS="\`$RN_TS\`"; fi
 
-          cat << EOF >> release_notes.md
+          cat << EOF >> features_section.md
 
           ## ⚡ Performance and codegen
 
@@ -1274,7 +1279,7 @@ jobs:
 
           ## 📦 Built Devices (${#device_info[@]} total)
 
-          **Feature key:** 🐦 HMBIRD · 🫥 NoMount · 🚀 BBR · 🛡️ BBG · 🌐 TTL · 🧱 IP_SET & IPv6 NAT · 🔧 Unicode Fix · 💻 Droidspaces · 🔃 NTSync · 🧠 BORE
+          **Feature key:** 🐦 HMBIRD · 🫥 NoMount · 🚀 BBR · 🛡️ BBG · 🌐 TTL · 🧱 IP_SET & IPv6 NAT · 🔧 Unicode Fix · 💻 Droidspaces · 🔃 NTSync · 🧠 BORE · 💾 ADIOS
 
           > Features differ per device: each row lists what that ZIP has.
 
@@ -1314,6 +1319,8 @@ jobs:
               [[ "$unicode" == "true" ]] && features+=("🔧 Unicode Fix")
               [[ "$ds" == "true" ]] && features+=("💻 Droidspaces")
               [[ "$ntsync" == "true" ]] && features+=("🔃 NTSync")
+              [ "${{ inputs.enable_bore }}" = "true" ] && features+=("🧠 BORE")
+              [ "${{ inputs.enable_adios }}" = "true" ] && features+=("💾 ADIOS")
               
               total=${#features[@]}
               if [ $total -eq 0 ]; then
@@ -1360,6 +1367,10 @@ jobs:
           cat << EOF >> release_notes.md
 
           </details>
+          EOF
+          cat nomount_section.md >> release_notes.md
+          [ ! -f features_section.md ] || cat features_section.md >> release_notes.md
+          cat << EOF >> release_notes.md
 
           ---
 
@@ -1689,7 +1700,7 @@ jobs:
           gh release create "${{ env.NEW_TAG }}" \
             --repo "${{ env.REPO_OWNER }}/${{ env.REPO_NAME }}" \
             --target "$TARGET" \
-            --title "${{ env.RELEASE_NAME }}" \
+            --title "${RELEASE_TITLE:-$RELEASE_NAME}" \
             --notes-file release_notes.md \
             --draft
 
