@@ -1,20 +1,19 @@
-# OnePlus · KernelSU Next · NoMount · SUSFS
+# OnePlus · KernelSU Next · NMS · SUSFS
 
 **[English](README.md)** | 简体中文
 
 > 本页仅为简要说明。支持机型、内核功能、FAQ 与自行构建等完整内容，以 [英文 README](README.md) 为准。
 
-为数十款一加机型自动构建的 AnyKernel3 内核，内置 KernelSU Next root、SUSFS，以及 **NoMount**（无挂载的 VFS 重定向隐藏）。
+为数十款一加机型自动构建的 AnyKernel3 内核：KernelSU Next root、SUSFS、BORE 与 ADIOS 调度器、BBRv3 以及高危 CVE 修复。内核同时内置 NoMount（NMS），未安装其模块时不会启用。
 
 > [!WARNING]
 > 自定义内核可能导致硬件密钥认证失效：Google Wallet 感应支付、Play Integrity **STRONG** 及部分银行应用可能无法使用。解锁 Bootloader 会**清除全部数据**。刷入前请备份原厂 `boot.img`，风险自负。
 
-## 内核 + 附加模块
+## Release 内容
 
-每个 Release 包含两部分：
-
-- **内核**：`AK3_<机型>_….zip`，已编译 `CONFIG_NOMOUNT=y`。可单独刷入使用，但 NoMount 将处于休眠状态，不提供任何隐藏。
-- **NoMount Suite**：`00_NoMount-Module-vX.Y.Z.zip`（位于 Assets 列表顶部），负责启用 NoMount，并提供规则、WebUI 与伪装功能。
+- **内核**：`AK3_<机型>_….zip`，每个构建一个，用 Kernel Flasher 刷入。
+- **管理器**：`KernelSU_Next_…-release.apk`。
+- **NoMount Suite**（可选）：`00_NoMount-Module-vX.Y.Z.zip`，位于 Assets 列表顶部，见下文「NoMount Suite（可选）」一节。
 
 ## 功能
 
@@ -23,7 +22,7 @@
 | 功能 | 5.10 | 5.15 | 6.1 | 6.6 | 6.12 |
 |---|:-:|:-:|:-:|:-:|:-:|
 | KernelSU Next root | ✅ | ✅ | ✅ | ✅ | ✅ |
-| NoMount | ✅ | ✅ | ✅ | ✅ | ✅ |
+| NoMount（需 NoMount Suite） | ✅ | ✅ | ✅ | ✅ | ✅ |
 | SUSFS v2.4.0 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 高危 CVE 修复 | 9 | 13 | 18 | 19 | 17 |
 | BORE CPU 调度器 | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -35,8 +34,8 @@
 | KMI 检查（对比原厂） | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BBG LSM | ✅ | ✅ | ✅ | ✅ | ⚙️ |
 | HMBIRD 调度器 | – | – | – | ✅ | ☑️ |
-| AutoFDO | – | – | – | ✅ | ✅ |
-| MLGO 寄存器分配 | – | – | – | ✅ | ✅ |
+| AutoFDO | – | – | – | – | ✅ |
+| MLGO 寄存器分配 | – | – | ☑️ | ✅ | ✅ |
 | Oryon CPU 调优（`-mcpu=oryon-1`） | – | – | – | ☑️ | ☑️ |
 | NTSync | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | Droidspaces | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
@@ -58,18 +57,27 @@ KMI 检查：每次构建都会将导出符号的 CRC 与原厂内核的 GKI ABI
 
 前提：已解锁 Bootloader、已备份原厂 `boot.img`、已安装 [Kernel Flasher](https://github.com/fatalcoder524/KernelFlasher/releases)。
 
-1. 从 [最新 Release](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/latest) 下载与你的**机型与内核版本（`uname -r`）完全对应**的内核 ZIP，以及 `00_NoMount-Module-…zip`。
+1. 从 [最新 Release](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/latest) 下载与你的**机型与内核版本（`uname -r`）完全对应**的内核 ZIP，以及一个 KernelSU Next 管理器 APK。
 2. 用 **Kernel Flasher**（或 KernelSU Next 管理器）刷入内核 ZIP。
 3. 安装 Release 中附带的 KernelSU Next 管理器 APK（普通版或 spoofed 版，二选一）。请使用附带的版本：管理器与内核驱动必须来自同一构建，否则无法通信。
-4. KernelSU Next 管理器 → **模块 → 从本地安装** → 选择 `00_NoMount-Module-…zip`。如已安装其他元模块（metamodule），请先删除并重启：同一时间只能启用一个。
-5. 重启后打开 KernelSU Next 管理器 → NoMount Suite → 打开，WebUI 应显示 **Active**。
+4. 重启。
 
-第 4、5 步可跳过：内核照常运行，但 NoMount 不提供任何隐藏。
+KernelSU Next 只通过元模块（metamodule）挂载模块。未安装元模块时 root 照常可用，但模块放在 `system/` 下的文件不会被挂载。请安装一个元模块：NoMount Suite 或其他任意一个。
+
+## NoMount Suite（可选）
+
+NoMount Suite 是一个元模块。其他元模块会把模块文件挂载到系统分区上，应用可以发现这些挂载；NoMount 不做任何挂载，由内核按文件、按应用直接提供模块文件。规则、按应用隐藏与健康检查都在管理器内的 WebUI 中。
+
+1. 从 [最新 Release](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/latest) 下载 `00_NoMount-Module-vX.Y.Z.zip`。
+2. KernelSU Next 管理器 → **模块 → 从本地安装** → 选择该 ZIP。如已安装其他元模块，请先删除并重启：同一时间只能启用一个。
+3. 重启后打开 KernelSU Next 管理器 → NoMount Suite，WebUI 应显示 **Active**。
 
 连续三次启动未完成时，NoMount 会自动停用，第四次启动将不再加载它。
 
+未安装 NoMount Suite 时，内核中的 NoMount 代码保持闲置。
+
 ## 更新与卸载
 
-- **更新**：内核 ZIP 与 NoMount Suite 请一起重新刷入，保持版本配套。
+- **更新**：刷入新的内核 ZIP；如使用 NoMount Suite，请一并更新，保持版本配套。
 - **系统 OTA** 会还原原厂内核，OTA 完成后重新刷入即可。
-- **卸载**：在 KernelSU Next 管理器 中删除 NoMount Suite 并重启，再刷回原厂 boot 镜像（或进行一次 OTA）。
+- **卸载**：如使用 NoMount Suite，先在管理器中删除并重启；再刷回原厂 boot 镜像（或进行一次 OTA）。

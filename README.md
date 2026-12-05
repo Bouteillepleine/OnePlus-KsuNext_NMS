@@ -1,8 +1,8 @@
 <div align="center">
 
-# OnePlus · KernelSU Next · NoMount · SUSFS
+# OnePlus · KernelSU Next · NMS · SUSFS
 
-Custom kernels for OnePlus phones and tablets, with KernelSU Next root, SUSFS and NoMount mountless hiding built in.
+Custom kernels for OnePlus phones and tablets: KernelSU Next root, SUSFS, the BORE and ADIOS schedulers, BBRv3 and critical CVE fixes. NoMount (NMS) is built in too, and stays off unless you install its module.
 
 **English** | [简体中文](README_zh.md)
 
@@ -21,39 +21,11 @@ Based on [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/One
 
 ## What's in a release
 
-Two downloads. The kernel works on its own; install NoMount Suite on top to turn on NoMount.
-
-| | Kernel | NoMount Suite |
-|---|---|---|
-| File | `AK3_<device>_….zip` | `00_NoMount-Module-vX.Y.Z.zip` (first in Assets) |
-| Comes from | This repo's CI, one ZIP per build | [NoMount Suite](https://github.com/Bouteillepleine/NoMount-Suite), attached to each release |
-| Install with | Kernel Flasher | KernelSU Next Manager → Modules → Install from storage |
-
-> [!IMPORTANT]
-> The kernel can be flashed alone, but NoMount stays dormant: no hiding, rules, WebUI or spoofing. The Suite switches it on.
+- **Kernel**: `AK3_<device>_….zip`, one per build. Flash it with Kernel Flasher.
+- **Manager**: `KernelSU_Next_…-release.apk`.
+- **NoMount Suite**, optional: `00_NoMount-Module-vX.Y.Z.zip`, first in Assets. See [NoMount Suite](#nomount-suite-optional).
 
 **[Download the latest release](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/latest)**
-
-## NoMount
-
-NoMount Suite redirects files inside the VFS instead, per inode and per app UID, with no mount at all. Rules, per-app hiding and health checks live in its WebUI, inside your manager.
-
-<table>
-  <tr>
-    <td align="center"><a href="https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/blob/master/docs/screenshots/status.jpg"><img src="https://raw.githubusercontent.com/Bouteillepleine/OnePlus-KsuNext_NMS/master/docs/screenshots/status.jpg" width="155" alt="Status"></a></td>
-    <td align="center"><a href="https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/blob/master/docs/screenshots/hiding.jpg"><img src="https://raw.githubusercontent.com/Bouteillepleine/OnePlus-KsuNext_NMS/master/docs/screenshots/hiding.jpg" width="155" alt="Hiding"></a></td>
-    <td align="center"><a href="https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/blob/master/docs/screenshots/rules.jpg"><img src="https://raw.githubusercontent.com/Bouteillepleine/OnePlus-KsuNext_NMS/master/docs/screenshots/rules.jpg" width="155" alt="Rules"></a></td>
-    <td align="center"><a href="https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/blob/master/docs/screenshots/diagnostics.jpg"><img src="https://raw.githubusercontent.com/Bouteillepleine/OnePlus-KsuNext_NMS/master/docs/screenshots/diagnostics.jpg" width="155" alt="Checks"></a></td>
-    <td align="center"><a href="https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/blob/master/docs/screenshots/duckdetector.jpg"><img src="https://raw.githubusercontent.com/Bouteillepleine/OnePlus-KsuNext_NMS/master/docs/screenshots/duckdetector.jpg" width="155" alt="Duck Detector"></a></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Status</b></sub></td>
-    <td align="center"><sub><b>Hiding</b></sub></td>
-    <td align="center"><sub><b>Rules</b></sub></td>
-    <td align="center"><sub><b>Checks</b></sub></td>
-    <td align="center"><sub><b>Duck Detector</b></sub></td>
-  </tr>
-</table>
 
 ## Features
 
@@ -62,7 +34,7 @@ NoMount Suite redirects files inside the VFS instead, per inode and per app UID,
 | Feature | 5.10 | 5.15 | 6.1 | 6.6 | 6.12 |
 |---|:-:|:-:|:-:|:-:|:-:|
 | KernelSU Next root | ✅ | ✅ | ✅ | ✅ | ✅ |
-| NoMount | ✅ | ✅ | ✅ | ✅ | ✅ |
+| NoMount, with NoMount Suite | ✅ | ✅ | ✅ | ✅ | ✅ |
 | SUSFS v2.4.0 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Critical CVE fixes | 9 | 13 | 18 | 19 | 17 |
 | BORE CPU scheduler | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -197,32 +169,58 @@ Each release's `00_DOWNLOADS.md` lists every ZIP with its SHA256.
 
 You need an unlocked bootloader, a backup of your stock `boot.img`, and [Kernel Flasher](https://github.com/fatalcoder524/KernelFlasher/releases).
 
-1. From the [latest release](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/latest), download your kernel ZIP, `00_NoMount-Module-vX.Y.Z.zip` and one `KernelSU_Next_…-release.apk`.
+1. From the [latest release](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/latest), download your kernel ZIP and one `KernelSU_Next_…-release.apk`.
 2. Flash the kernel ZIP with Kernel Flasher.
 3. Install the manager APK. The `-spoofed_` one is the same app under a random package name, so a package scan finds no known root manager. Use the attached APK: a manager from another build won't talk to this kernel.
-4. In the manager: Modules → Install from storage → `00_NoMount-Module-…zip`. If another metamodule is installed, remove it and reboot first.
-5. Reboot, then open NoMount Suite in the manager. The WebUI should show Active.
+4. Reboot.
 
-Steps 4 and 5 are optional. Without them the kernel runs fine, but NoMount hides nothing.
-
-If three boots in a row never finish, NoMount disables itself and the fourth comes up without it.
+KernelSU Next mounts modules only through a metamodule. Without one, root works, but the files modules place under `system/` aren't mounted. Install one metamodule: [NoMount Suite](#nomount-suite-optional) or another of your choice.
 
 > [!NOTE]
 > The spoofed package name changes with each build. Update hiding rules that name it.
+
+## NoMount Suite (optional)
+
+NoMount Suite is a metamodule. Other metamodules mount module files over the system partitions, and apps can find those mounts. NoMount mounts nothing: the kernel serves module files in place, per file and per app. Rules, per-app hiding and health checks live in its WebUI, inside your manager.
+
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/blob/master/docs/screenshots/status.jpg"><img src="https://raw.githubusercontent.com/Bouteillepleine/OnePlus-KsuNext_NMS/master/docs/screenshots/status.jpg" width="155" alt="Status"></a></td>
+    <td align="center"><a href="https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/blob/master/docs/screenshots/hiding.jpg"><img src="https://raw.githubusercontent.com/Bouteillepleine/OnePlus-KsuNext_NMS/master/docs/screenshots/hiding.jpg" width="155" alt="Hiding"></a></td>
+    <td align="center"><a href="https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/blob/master/docs/screenshots/rules.jpg"><img src="https://raw.githubusercontent.com/Bouteillepleine/OnePlus-KsuNext_NMS/master/docs/screenshots/rules.jpg" width="155" alt="Rules"></a></td>
+    <td align="center"><a href="https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/blob/master/docs/screenshots/diagnostics.jpg"><img src="https://raw.githubusercontent.com/Bouteillepleine/OnePlus-KsuNext_NMS/master/docs/screenshots/diagnostics.jpg" width="155" alt="Checks"></a></td>
+    <td align="center"><a href="https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/blob/master/docs/screenshots/duckdetector.jpg"><img src="https://raw.githubusercontent.com/Bouteillepleine/OnePlus-KsuNext_NMS/master/docs/screenshots/duckdetector.jpg" width="155" alt="Duck Detector"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Status</b></sub></td>
+    <td align="center"><sub><b>Hiding</b></sub></td>
+    <td align="center"><sub><b>Rules</b></sub></td>
+    <td align="center"><sub><b>Checks</b></sub></td>
+    <td align="center"><sub><b>Duck Detector</b></sub></td>
+  </tr>
+</table>
+
+1. Download `00_NoMount-Module-vX.Y.Z.zip` from the [latest release](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/latest).
+2. In the manager: Modules → Install from storage → the ZIP. If another metamodule is installed, remove it and reboot first.
+3. Reboot, then open NoMount Suite in the manager. The WebUI should show Active.
+
+If three boots in a row never finish, NoMount disables itself and the fourth comes up without it.
+
+Without the Suite, the NoMount code in the kernel stays idle.
 
 ## Updating and removing
 
 - Update: flash the new kernel ZIP, and NoMount Suite with it if you use it.
 - After an OTA: the update restores the stock kernel, so flash the release again.
-- Remove: delete NoMount Suite in the manager and reboot, then flash your stock `boot.img` (or take an OTA).
+- Remove: if you use NoMount Suite, delete it in the manager and reboot. Then flash your stock `boot.img` (or take an OTA).
 
 ## FAQ
 
-**Do I need the module?** No, the kernel works alone. But without NoMount Suite it hides nothing, so you lose the whole point of NoMount.
+**Do I need NoMount Suite?** No. Any metamodule mounts your modules. Pick NoMount Suite if you want no mounts for apps to find, and per-app rules.
 
-**Can I flash only the module on my current kernel?** No. NoMount has to be compiled in (`CONFIG_NOMOUNT=y`).
+**Can I use NoMount Suite on another kernel?** The `00_` ZIP attached here needs NoMount built into the kernel, as it is in these builds. For other GKI kernels, NoMount Suite ships an `01_` ZIP that loads NoMount as a kernel module; see [its README](https://github.com/Bouteillepleine/NoMount-Suite#supported-kernels).
 
-**Will it pass Play Integrity or my bank?** NoMount removes the mount signal. It can't restore hardware key attestation, which a custom kernel may break (STRONG, Wallet). Test with your own apps.
+**Will it pass Play Integrity or my bank?** A custom kernel may break hardware key attestation (STRONG, Wallet), and nothing here restores it. NoMount Suite only removes the mount signal. Test with your own apps.
 
 ## Building it yourself
 
