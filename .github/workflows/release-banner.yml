@@ -1,0 +1,39 @@
+name: Banner old releases
+
+# Runs when a release is published (they are drafted by CI and published by
+# hand) and tops every older nm* release with a pointer to the latest.
+
+permissions:
+  contents: write
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  banner:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Banner every release but the latest
+        shell: bash
+        run: |
+          set -euo pipefail
+          latest="$(gh api "repos/$REPO/releases/latest" --jq .id)"
+          banner="> [!CAUTION]
+          > **This is an old release.** Get the newest kernels here: **[latest release](https://github.com/$REPO/releases/latest)**
+          "
+          banner="$(sed 's/^ *//' <<< "$banner")"
+          gh api --paginate "repos/$REPO/releases?per_page=100" \
+            --jq '.[] | select(.draft | not) | select(.tag_name | startswith("nm")) | .id' |
+          while read -r id; do
+            [ "$id" = "$latest" ] && continue
+            body="$(gh api "repos/$REPO/releases/$id" --jq .body)"
+            grep -q "This is an old release" <<< "$body" && continue
+            jq -n --arg b "$banner"$'\n\n'"$body" '{body: $b}' |
+              gh api -X PATCH "repos/$REPO/releases/$id" --input - >/dev/null
+            echo "bannered $id"
+          done
