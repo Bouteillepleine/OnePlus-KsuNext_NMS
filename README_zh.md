@@ -22,7 +22,7 @@
 | 功能 | 5.10 | 5.15 | 6.1 | 6.6 | 6.12 |
 |---|:-:|:-:|:-:|:-:|:-:|
 | KernelSU Next root | ✅ | ✅ | ✅ | ✅ | ✅ |
-| NoMount（需 NoMount Suite） | ✅ | ✅ | ✅ | ✅ | ✅ |
+| NoMount Suite | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | SUSFS v2.4.0 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 高危 CVE 修复 | 9 | 13 | 18 | 19 | 17 |
 | BORE CPU 调度器 | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -44,6 +44,8 @@
 | Re-Kernel 模块 | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 
 KMI 检查：每次构建都会将导出符号的 CRC 与原厂内核的 GKI ABI 对比，任何会导致 vendor 模块无法加载的变化都会显示在构建摘要中。
+
+自行构建时，多数 ✅ 项可以关闭：工作流输入 `enable_bore`、`enable_adios`、`enable_mlgo`、`enable_afdo` 与 `susfs_ref`，以及设备配置中的 `bbr3`、`ttl`、`ip_set` 与 `unicode`。
 
 各项说明与可选功能见 [英文 README](README.md#features)。
 

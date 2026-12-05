@@ -34,7 +34,7 @@ Based on [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/One
 | Feature | 5.10 | 5.15 | 6.1 | 6.6 | 6.12 |
 |---|:-:|:-:|:-:|:-:|:-:|
 | KernelSU Next root | ✅ | ✅ | ✅ | ✅ | ✅ |
-| NoMount, with NoMount Suite | ✅ | ✅ | ✅ | ✅ | ✅ |
+| NoMount Suite | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | SUSFS v2.4.0 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Critical CVE fixes | 9 | 13 | 18 | 19 | 17 |
 | BORE CPU scheduler | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -61,6 +61,7 @@ Based on [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/One
 - KMI check: each build compares its exported symbol CRCs with the stock kernel's GKI ABI, so a change that would stop vendor modules from loading shows up in the build summary.
 - HMBIRD: patched in on 6.6. On 6.12 the stock sched_ext version is kept on devices that ship it.
 - ADIOS can be switched off at runtime: write `mq-deadline` to `/sys/block/<dev>/queue/scheduler`. BORE can be switched off on 6.12 through `sched_bore` in `/proc/sys/kernel`; on 5.10, 5.15 and 6.1 it stays on.
+- Building it yourself, most ✅ rows can be switched off: `enable_bore`, `enable_adios`, `enable_mlgo`, `enable_afdo` and `susfs_ref` in the workflow, and `bbr3`, `ttl`, `ip_set` and `unicode` in the device config.
 
 <details>
 <summary><b>ADIOS vs mq-deadline</b>: 43% faster cold app launches under write load (OnePlus 15)</summary>
@@ -139,6 +140,7 @@ log lists the result per CVE.
 
 | Option | Turn on with |
 |---|---|
+| NoMount Suite | install the `00_` module, see [NoMount Suite](#nomount-suite-optional) |
 | BBG LSM on 6.12 | `bbg` in the device config |
 | NTSync, Win32-style sync primitives | `ntsync` in the device config |
 | Droidspaces, SYSVIPC without breaking the KMI | `ds` in the device config |
