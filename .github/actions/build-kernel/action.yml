@@ -1501,7 +1501,9 @@ runs:
           [KSU_SUSFS_OPEN_REDIRECT]=y
           [KSU_SUSFS_SPOOF_UNAME]=y
           [KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG]=y
-          [KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS]=y
+          # susfs eb82180 strips these at link time by name PREFIX; its list has a
+          # bare "g", which drops ~2k kernel g* symbols (OPlus kprobes, oops traces).
+          [KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS]=n
           [KSU_SUSFS_ENABLE_LOG]=y
           # Added by susfs on 2026-11-01, upstream default y. Hides user-defined
           # uids from getpriority/setpriority/ioprio_get/ioprio_set for uid >=
