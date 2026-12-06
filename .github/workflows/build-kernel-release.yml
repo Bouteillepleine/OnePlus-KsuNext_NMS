@@ -1290,8 +1290,11 @@ jobs:
           |-------|----------------|------------------------------|----------|
           EOF
           
+          stock_rows=()
+          stock_note_rel=""
           while IFS= read -r full_key; do
             [ -z "$full_key" ] && continue
+            stock_rel="-"
             
             IFS='|' read -r model kernel_ver _ _ _ zipfile <<< "${device_info["$full_key"]}"
             
@@ -1300,7 +1303,7 @@ jobs:
             feature_flags=$(jq -r --arg MODEL "$model" --arg ORIG_MODEL "$possible_orig_model" '
               ([ .[] | select(.model == $ORIG_MODEL) ][0]) //
               ([ .[] | select(.model == $MODEL) ][0]) |
-              "\(.hmbird // false)\t\(.NMS // false)\t\(.bbr // false)\t\(.bbr3 // false)\t\(.bbg // false)\t\(.ttl // false)\t\(.ip_set // false)\t\(.unicode // false)\t\(.ds // false)\t\(.ntsync // false)\t\(.uname // "")"
+              "\(.hmbird // false)\t\(.NMS // false)\t\(.bbr // false)\t\(.bbr3 // false)\t\(.bbg // false)\t\(.ttl // false)\t\(.ip_set // false)\t\(.unicode // false)\t\(.ds // false)\t\(.ntsync // false)\t\(.stock_release // "-")\t\(.uname // "")"
             ' <<< "$JSON_BUILD_DATA")
             
             features=()
@@ -1308,7 +1311,7 @@ jobs:
               echo "Warning: No JSON entry found for model: $model" >&2
               features_str="N/A"
             else
-              IFS=$'\t' read -r hmbird nms bbr bbr3 bbg ttl ip_set unicode ds ntsync op_uname <<< "$feature_flags"
+              IFS=$'\t' read -r hmbird nms bbr bbr3 bbg ttl ip_set unicode ds ntsync stock_rel op_uname <<< "$feature_flags"
               
               [[ "$hmbird" == "true" ]] && features+=("🐦 HMBIRD")
               [[ "$nms" == "true" ]] && features+=("🫥 NoMount")
@@ -1352,6 +1355,11 @@ jobs:
             else
               banner="n/a"
             fi
+            if [ "$stock_rel" != "-" ]; then
+              banner="$stock_rel"
+              stock_rows+=("$model $full_kv")
+              stock_note_rel="$stock_rel"
+            fi
             printf "| %s | %-16s | \`%s\` | %-48s |\n" \
               "$model_link" "$kernel_ver" "$banner" "$features_str" >> release_notes.md
           done < <(printf '%s\n' "${!device_info[@]}" | sort)
@@ -1368,6 +1376,10 @@ jobs:
 
           </details>
           EOF
+          if [ ${#stock_rows[@]} -gt 0 ]; then
+            printf '\n> [!NOTE]\n> **%s** show as stock `%s` in `uname -r` and `/proc/version` to preserve Play Integrity. The kernel itself is still the version in the file name.\n' \
+              "$(printf '%s, ' "${stock_rows[@]}" | sed 's/, $//')" "$stock_note_rel" >> release_notes.md
+          fi
           cat nomount_section.md >> release_notes.md
           [ ! -f features_section.md ] || cat features_section.md >> release_notes.md
           cat << EOF >> release_notes.md
