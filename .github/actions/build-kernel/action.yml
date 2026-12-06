@@ -1437,6 +1437,23 @@ runs:
         echo "-- ksu_toolkit.patch"
         patch -p1 --forward < "$FIXDIR/ksu_toolkit.patch"
 
+        # KernelSU-Next's volume-up fastbootd rescue (b810f4c6) calls
+        # ksu_stop_input_hook_runtime(), which the enable patch deletes with the
+        # kprobe input hook. Repaired only while that call is left dangling.
+        f=kernel/runtime/ksud_integration.c
+        if grep -q 'ksu_stop_input_hook_runtime();' "$f" && ! grep -rq --include='*.[ch]' 'ksu_stop_input_hook_runtime(void)' kernel; then
+          if [ ! -f "$FIXDIR/fastbootd_input_hook.patch" ]; then
+            echo "::error::$f calls the removed ksu_stop_input_hook_runtime() and fix set $FIXSET has no fastbootd_input_hook.patch."
+            exit 1
+          fi
+          echo "-- fastbootd_input_hook.patch"
+          patch -p1 --forward -F0 < "$FIXDIR/fastbootd_input_hook.patch"
+          if grep -q 'ksu_stop_input_hook_runtime();' "$f"; then
+            echo "::error::$f still calls the removed ksu_stop_input_hook_runtime(). The repair did not take."
+            exit 1
+          fi
+        fi
+
         # The enable patch rewrites KernelSU's ksu_close_fd() wrapper -- a plain
         # close(2) syscall, valid on every version -- into the raw close_fd(),
         # which the kernel only grew in 5.11. On 5.10 that is an implicit
