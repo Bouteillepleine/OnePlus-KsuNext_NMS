@@ -995,6 +995,21 @@ runs:
       shell: bash
       run: python3 -I "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/fix_oplus_task_struct_kabi.py"
 
+    - name: Pin KABI type strings
+      if: ${{ env.OP_KABI_PIN != '' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$COMMON_KERNEL_FOLDER"
+        for n in ${OP_KABI_PIN//,/ }; do
+          [[ "$n" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad kabi_pin name '$n'"; exit 1; }
+          p="$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/kabi/$KERNEL_VER/$n.patch"
+          [ -f "$p" ] || { echo "::error::no KABI pin $n for $KERNEL_VER"; exit 1; }
+          if patch -p1 -R --dry-run -s -f -F0 < "$p" >/dev/null 2>&1; then echo "$n: already present"; continue; fi
+          patch -p1 -s -f -F0 --no-backup-if-mismatch < "$p" || { echo "::error::KABI pin $n does not apply"; exit 1; }
+          echo "$n: applied"
+        done
+
     - name: Fix MTK firmware dotdot exception
       if: ${{ env.KERNEL_VER == '5.10' && (startsWith(env.OP_SOC, 'dimensity') || startsWith(env.OP_SOC, 'helio')) }}
       shell: bash
