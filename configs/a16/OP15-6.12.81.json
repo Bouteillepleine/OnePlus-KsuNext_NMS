@@ -26,7 +26,8 @@
   "unicode": true,
   "ntsync": false,
   "blacklist_modules": "oplus_secure_guard_new,oplus_bsp_file_read_record",
-  "kabi_pin": "tegra_mc_2026-03",
+  "kabi_pin": "tegra_mc_2026-03,post_alloc_hook_refcount",
   "uname": "6-g156718920225-ab32442377-4k",
-  "ktimestamp": "Wed Oct 21 23:56:42 UTC 2026"
+  "stock_release": "6.12.69-android16-6-g5fd39602326e-ab16372235-4k",
+  "ktimestamp": "Thu Sep 17 08:57:15 UTC 2026"
 }

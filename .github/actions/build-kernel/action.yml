@@ -747,7 +747,7 @@ runs:
         # ktimestamp/kcompiler are excluded on purpose -- they only reach compile.h, one object.
         # The KSU sha is excluded too: it moves almost daily, and ccache already keys
         # each object on its own inputs, so a new commit only recompiles what it touched.
-        cfg="$(jq -Sc 'del(.ktimestamp, .kcompiler)' <<<"$FP_CONFIG")"
+        cfg="$(jq -Sc 'del(.ktimestamp, .kcompiler, .stock_release)' <<<"$FP_CONFIG")"
         fp="$(printf '%s\0' \
           "$FP_OPT" "$FP_MLGO" "$FP_AFDO" "$FP_ADIOS" "$FP_BORE" "$FP_BORE_ON" \
           "$FP_SPOOF" "$FP_SUSFS" "$FP_NOMOUNT" "$FP_PATCHES" "$cfg" \
@@ -2238,6 +2238,15 @@ runs:
         mkdir -p out
         CUSTOM_LOCALVERSION="-${ANDROID_VER}-${OP_UNAME}"
         echo "CUSTOM_LOCALVERSION=$CUSTOM_LOCALVERSION" >> "$GITHUB_ENV"
+        # uname -r and /proc/version report the firmware's stock release; vermagic keeps the real one.
+        if [[ -n "${OP_STOCK_RELEASE:-}" ]]; then
+          [[ "$OP_STOCK_RELEASE" =~ ^[A-Za-z0-9._+-]{1,64}$ ]] || { echo "::error::bad stock_release '$OP_STOCK_RELEASE'"; exit 1; }
+          f=init/version-timestamp.c; [[ -f "$f" ]] || f=init/version.c
+          sed -i -e "s|^\(\s*\.release\s*=\s*\)UTS_RELEASE,|\1\"$OP_STOCK_RELEASE\",|" \
+                 -e "s|\"Linux version \" UTS_RELEASE \" (\"|\"Linux version $OP_STOCK_RELEASE (\"|" "$f"
+          [[ $(grep -cF "$OP_STOCK_RELEASE" "$f") -eq 2 ]] || { echo "::error::$f layout changed; stock_release not applied"; exit 1; }
+          echo "Reported release: $OP_STOCK_RELEASE"
+        fi
         # stock compiler text in /proc/version when building with a non-stock clang
         kc="${OP_KCOMPILER:-}"
         if [[ -z "$kc" && -n "${OP_ZYC_COMPILER:-}" ]]; then
@@ -3262,7 +3271,7 @@ runs:
         MOD="$RUNNER_TEMP/rekernel_module"
         rm -rf "$MOD"; mkdir -p "$MOD"
         cp "$WORK/rekernel.ko" "$MOD/"
-        printf '%s\n' "$KREL" > "$MOD/kernel.release"
+        printf '%s\n' "${OP_STOCK_RELEASE:-$KREL}" > "$MOD/kernel.release"
         cat > "$MOD/module.prop" <<EOF
         id=rekernel
         name=Re-Kernel
