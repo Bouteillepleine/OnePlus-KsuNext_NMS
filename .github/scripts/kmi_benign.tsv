@@ -1,2 +1,5 @@
 # symbol	models (fnmatch globs, comma-separated)	why a CRC change here cannot stop a stock module from loading
 lru_gen_caps	*	MGLRU feature-flag variable no vendor driver imports (stock CPH2621 16.0.5.1301 and 15.0.0.1360 checked)
+devm_tegra_memory_controller_get	OP15-6.12.81,OP15-6.12.92	pinned to 2026-03 by kabi_pin tegra_mc_2026-03 (stock OP15 vendor_boot arm_smmu.ko needs these)
+tegra_mc_probe_device	OP15-6.12.81,OP15-6.12.92	pinned to 2026-03 by kabi_pin tegra_mc_2026-03 (stock OP15 vendor_boot arm_smmu.ko needs these)
+tegra_mc_get_carveout_info	OP15-6.12.81,OP15-6.12.92	pinned to 2026-03 by kabi_pin tegra_mc_2026-03 (stock OP15 vendor_boot arm_smmu.ko needs these)
