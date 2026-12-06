@@ -6,10 +6,10 @@ name: NMS Upstream Canary
 # fs/stat.c, fs/proc/task_mmu.c, fs/proc/base.c, kernel/sys.c), and
 # apply_nomount_stack.sh runs at fuzz 0 - so an upstream edit does not corrupt
 # anything, it just stops applying and the build dies loudly. Safe, but only if
-# a build actually runs. This runs one the day upstream moves, instead of the
+# a build actually runs. This runs one the week upstream moves, instead of the
 # day a kernel is needed.
 #
-# Cheap by design: the daily job is a handful of API calls. A kernel build is
+# Cheap by design: the weekly job is a handful of API calls. A kernel build is
 # dispatched only when a tracked SHA changed since the last check. State lives
 # on the status-page branch, not in Actions cache, because cache eviction would
 # look like drift and fire a build for nothing.

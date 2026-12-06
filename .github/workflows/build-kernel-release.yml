@@ -93,7 +93,7 @@ on:
         # lacked, and that one difference is what broke mixed-half builds (pinned
         # KSUN + susfs=auto, run 43742890550).
         # WARNING: both refs float again, so a move on either side can break the fix
-        # set. nms-canary.yml builds current upstream daily and is the tripwire. To
+        # set. nms-canary.yml builds current upstream weekly and is the tripwire. To
         # reproduce a specific release pass an explicit sha for BOTH -- never pin one
         # half, which is the exact failure above.
         default: auto
