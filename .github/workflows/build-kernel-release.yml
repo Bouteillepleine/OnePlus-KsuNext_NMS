@@ -1224,7 +1224,7 @@ jobs:
               echo ""
               echo "## 🛡️ Security backports"
               echo ""
-              echo "**${CVE_COUNT}** critical upstream CVE fixes are backported into these kernels (exploited in the wild, app-reachable use-after-free in binder / futex / af_unix / epoll / timers / pipe / memfd, remote TCP and IP-fragment bugs, or a crafted exFAT drive). Per kernel: ${CVE_PER}. Each device applies only what its tree still lacks; its build log lists the result per CVE."
+              echo "**${CVE_COUNT}** critical upstream CVE fixes are backported into these kernels (exploited in the wild, app-reachable use-after-free in binder / futex / af_unix / epoll / timers / pipe / memfd, a wacom HID bug reachable through /dev/uhid from adb shell, remote TCP and IP-fragment bugs, or a crafted exFAT drive). Per kernel: ${CVE_PER}. Each device applies only what its tree still lacks; its build log lists the result per CVE."
               echo ""
               echo "<details><summary>Show the CVE list</summary>"
               echo ""
