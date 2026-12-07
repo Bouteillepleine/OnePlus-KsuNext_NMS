@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote fetch="https://github.com/Bouteillepleine" name="Bouteillepleine"/>
+  <remote fetch="https://android.googlesource.com" name="aosp"/>
+  <default remote="aosp" revision="dummy_revision" sync-c="true" sync-tags="false"/>
+  <project remote="Bouteillepleine" name="AnyKernel3" path="AnyKernel3" revision="op16"/>
+
+  <project remote="aosp" name="kernel/common" path="kernel_platform/common" revision="5489049a844229f181e7a839b9e707e23a78ef19" clone-depth="1">
+    <linkfile dest="kernel_platform/.source_date_epoch_dir" src="."/>
+  </project>
+</manifest>

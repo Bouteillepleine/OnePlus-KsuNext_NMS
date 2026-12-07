@@ -88,11 +88,13 @@ def check_manifests(root: Path, errors: list[str]) -> int:
 
     # kernel-source-sync resolves the mirror asset as {label}-{revision}.tar.gz,
     # so a stray AnyKernel3 revision misses the toolchain cache and only falls
-    # back to a direct download on runs of four devices or fewer.
-    ak3: dict[str, list[str]] = {}
+    # back to a direct download on runs of four devices or fewer. Checked per OS
+    # generation: a17's raw 6.18 Image needs AnyKernel3@op16, which a16 does not.
+    ak3_by_os: dict[str, dict[str, list[str]]] = {}
 
     for path in paths:
         rel = path.relative_to(root).as_posix()
+        ak3 = ak3_by_os.setdefault(path.parent.name, {})
         if path.is_symlink() or not path.is_file():
             errors.append(f"{rel}: not a regular file")
             continue
@@ -108,7 +110,9 @@ def check_manifests(root: Path, errors: list[str]) -> int:
             if project.get("name") == "AnyKernel3":
                 ak3.setdefault(project.get("revision") or "<unset>", []).append(rel)
 
-    if len(ak3) > 1:
+    for ak3 in ak3_by_os.values():
+        if len(ak3) <= 1:
+            continue
         majority = max(ak3, key=lambda rev: len(ak3[rev]))
         for revision, users in sorted(ak3.items()):
             if revision == majority:

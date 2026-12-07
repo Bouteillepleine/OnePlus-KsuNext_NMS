@@ -440,6 +440,29 @@ runs:
         DEBUG_ZIP_NAME="debug_${OP_MODEL}.zip"
         echo "DEBUG_ZIP_NAME=$DEBUG_ZIP_NAME" >> "$GITHUB_ENV"
 
+    # A Google-built GKI (OP16) has no OnePlus kernel_platform: take the stock build's own toolchain,
+    # one subdirectory of each AOSP prebuilts repo, as pinned in the config's aosp_prebuilts.
+    - name: Fetch AOSP prebuilts
+      if: ${{ env.OP_AOSP_PREBUILTS != '' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "::group::Fetch AOSP prebuilts"
+        jq -c '.[]' <<<"$OP_AOSP_PREBUILTS" | while read -r p; do
+          project=$(jq -r .project <<<"$p") rev=$(jq -r .rev <<<"$p") sub=$(jq -r .subdir <<<"$p")
+          dest="$CONFIG_FOLDER/$(jq -r .path <<<"$p")"
+          [[ "$rev" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::$project: rev must be a commit sha"; exit 1; }
+          url="https://android.googlesource.com/$project/+archive/$rev/$sub.tar.gz"
+          for attempt in 1 2 3; do
+            rm -rf "$dest" && mkdir -p "$dest"
+            if curl -fsSL --retry 3 --retry-delay 5 "$url" | tar -xz -C "$dest"; then break; fi
+            [ "$attempt" -lt 3 ] || { echo "::error::could not fetch $url"; exit 1; }
+            sleep $((attempt * 10))
+          done
+          echo "$project@${rev:0:12}/$sub -> ${dest#"$CONFIG_FOLDER"/} ($(du -sh "$dest" | cut -f1))"
+        done
+        echo "::endgroup::"
+
     - name: Set Kernel build-tools to Path
       shell: bash
       run: |
@@ -468,6 +491,7 @@ runs:
         fi
         
         BRANCH_VALUE="${BRANCH_LINE#*=}"
+        BRANCH_VALUE="${BRANCH_VALUE//\"/}"
         ANDROID_VERSION="${BRANCH_VALUE%-*}"
         
         if [ -z "$ANDROID_VERSION" ]; then
@@ -858,6 +882,10 @@ runs:
         # Normalised here too: the caller passes susfs_ref through untouched,
         # and an empty value never survives a workflow_dispatch.
         case "$SUSFS_REF" in off|none|-1) SUSFS_REF="" ;; esac
+        if [ "$SUSFS_REF" = auto ] && [ "$KERNEL_VER" = 6.18 ]; then
+          echo "::notice::susfs4ksu has no gki-${ANDROID_VER}-6.18 branch; building without SUSFS"
+          SUSFS_REF=""
+        fi
         SUSFS_URL="https://gitlab.com/simonpunk/susfs4ksu.git"
         SUSFS_BRANCH="gki-${ANDROID_VER}-${KERNEL_VER}"
         SUSFS_DIR="$GITHUB_WORKSPACE/susfs4ksu"
@@ -1238,6 +1266,10 @@ runs:
       shell: bash
       run: |
         bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" record-version
+        if [ "$KERNEL_VER" = 6.18 ]; then
+          echo "6.18: hookless engine only, the hook/ghost/pathhide families have no 6.18 variants"
+          exit 0
+        fi
         bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" hook
         bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" ghost
         bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" pathhide
@@ -1254,7 +1286,11 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify
+        if [ "$KERNEL_VER" = 6.18 ]; then
+          bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify hookless
+        else
+          bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify
+        fi
 
     - name: Apply SUSFS
       if: ${{ env.SUSFS_ON == 'true' }}
@@ -1597,7 +1633,7 @@ runs:
     # deferral state, so nothing already placed is touched twice. Kept separate
     # rather than hoisted: seqno must follow the SUSFS enable patch.
     - name: Settle deferred NoMount guards (no SUSFS)
-      if: ${{ env.OP_NMS == 'true' && env.SUSFS_ON != 'true' }}
+      if: ${{ env.OP_NMS == 'true' && env.SUSFS_ON != 'true' && env.KERNEL_VER != '6.18' }}
       shell: bash
       run: |
         set -euo pipefail
@@ -2738,15 +2774,20 @@ runs:
         export ARCH=arm64 SUBARCH=arm64
         export CROSS_COMPILE=aarch64-linux-gnu-
         export PAHOLE="$KERNEL_PLATFORM_FOLDER/prebuilts/kernel-build-tools/linux-x86/bin/pahole"
-        export LD=ld.lld HOSTLD=ld.lld AR=llvm-ar NM=llvm-nm 
+        # AOSP build-tools for 6.18 ship musl binaries only
+        [ -x "$PAHOLE" ] || PAHOLE="$KERNEL_PLATFORM_FOLDER/prebuilts/kernel-build-tools/linux_musl-x86/bin/pahole"
+        export LD=ld.lld HOSTLD=ld.lld AR=llvm-ar NM=llvm-nm
         export OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip
-        
+
         set +u
         source "$KERNEL_PLATFORM_FOLDER/build/kernel/_setup_env.sh" 2>/dev/null || true
         set -u
         # Kleaf's _setup_env.sh exports this, but MTK modules repos ship none: without it
         # gendwarfksyms hashes ANDROID_KABI_RESERVE slots literally and ~2/3 of KMI CRCs drift.
         export KBUILD_GENDWARFKSYMS_STABLE=1
+        # Kleaf's kernel_env: the Rust crate hash takes the rustc version, and stock rust_binder.ko
+        # binds to the exported _R names only if it matches
+        if [ "$KERNEL_VER" = 6.18 ]; then export RUSTC_FORCE_RUSTC_VERSION=rustc-android; fi
         
         echo '#!/bin/bash' > "$COMMON_KERNEL_FOLDER/ld-wrapper"
         echo 'ld.lld "$@" --thinlto-jobs=$(nproc --all) ${NMS_LD_MLLVM:-}' >> "$COMMON_KERNEL_FOLDER/ld-wrapper"
@@ -2924,7 +2965,7 @@ runs:
           AFDO_BRANCH=disabled
         fi
         case "$AFDO_BRANCH" in
-          nms/sm8750|nms/sm8850|nms/sm8845|nms/mt6991|nms/sm8735|nms/mt6789|nms/mt6993)
+          nms/sm8750|nms/sm8850|nms/sm8845|nms/mt6991|nms/sm8735|nms/mt6789|nms/mt6993|nms/art)
             for p in "$COMMON_KERNEL_FOLDER/gki/aarch64/afdo/kernel.afdo" "$COMMON_KERNEL_FOLDER/android/gki/aarch64/afdo/kernel.afdo"; do
               if [ -f "$p" ]; then AFDO_PROFILE="$p"; break; fi
             done

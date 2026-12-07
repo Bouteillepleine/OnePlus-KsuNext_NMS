@@ -29,6 +29,7 @@ on:
         type: choice
         options:
           - A16
+          - A17
           - android16-6.12
           - android15-6.6
           - android14-6.1
@@ -188,8 +189,8 @@ jobs:
           jq_filter="."
           
           case "$input" in
-            A16)
-              jq_filter="map(select(.os_version == \"A16\"))"
+            A16|A17)
+              jq_filter="map(select(.os_version == \"$input\"))"
               ;;
             android*-*.*)
               IFS='-' read -r av kv <<< "$input"
