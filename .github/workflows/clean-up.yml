@@ -80,6 +80,7 @@ on:
           - OP11r
           - OP12
           - OP12-6.1.118
+          - OP12-6.1.157
           - OP12r
           - OP12r-5.15.167
           - OP13
@@ -129,12 +130,16 @@ on:
           - OP-ACE-2V
           - OP-ACE-3
           - OP-ACE-3-5.15.167
+          - OP-ACE-3-5.15.197
           - OP-ACE-3-PRO
           - OP-ACE-3-PRO-6.1.118
+          - OP-ACE-3-PRO-6.1.157
           - OP-ACE-3V
           - OP-ACE-3V-6.1.118
+          - OP-ACE-3V-6.1.157
           - OP-ACE-5
           - OP-ACE-5-6.1.118
+          - OP-ACE-5-6.1.157
           - OP-ACE-5-PRO
           - OP-ACE-5-PRO-6.6.89
           - OP-ACE-5-RACE
@@ -160,11 +165,13 @@ on:
           # Tablets / foldables
           - OP-OPEN
           - OP-OPEN-5.15.167
+          - OP-OPEN-5.15.197
           - OP-PAD-2-MT6991
           - OP-PAD-2-PRO
           - OP-PAD-2-PRO-6.6.89
           - OP-PAD-2-SM8650
           - OP-PAD-2-SM8650-6.1.118
+          - OP-PAD-2-SM8650-6.1.157
           - OP-PAD-3-MT6897
           - OP-PAD-3-PRO
           - OP-PAD-3-PRO-6.12.69
@@ -177,9 +184,11 @@ on:
           - OP-PAD-4-6.12.81
           - OP-PAD-4-6.12.92
           - OP-PAD-GO-2
+          - OP-PAD-GO-2-6.1.157
           - OP-PAD-LITE
           - OP-PAD-MT6983
           - OP-PAD-PRO
+          - OP-PAD-PRO-6.1.157
 
       cache_age_days:
         description: 'old_only: age in days (stale_only uses 2x this)'
