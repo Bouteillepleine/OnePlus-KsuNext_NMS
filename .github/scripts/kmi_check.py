@@ -54,7 +54,7 @@ def parse_symvers(path):
 
 
 def load_benign(model):
-    """Symbols whose CRC change is known not to matter for this model (kmi_benign.tsv)."""
+    """Symbols whose CRC change or absence is known not to matter for this model (kmi_benign.tsv)."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kmi_benign.tsv")
     out = {}
     if not model or not os.path.exists(path):
@@ -83,8 +83,10 @@ def main():
         return 2
 
     vmlinux_only = sys.argv[2].endswith("vmlinux.symvers")
-    missing = [] if vmlinux_only else sorted(n for n in abi if n not in built)
     benign_ok = load_benign(os.environ.get("OP_MODEL", ""))
+    allmissing = [] if vmlinux_only else sorted(n for n in abi if n not in built)
+    missing = [n for n in allmissing if n not in benign_ok]
+    benign_missing = [n for n in allmissing if n in benign_ok]
     allchanged = sorted((n, abi[n], built[n]) for n in abi if n in built and built[n] != abi[n])
     changed = [c for c in allchanged if c[0] not in benign_ok]
     benign = [c for c in allchanged if c[0] in benign_ok]
@@ -95,6 +97,8 @@ def main():
              + f"{len(changed)} CRC changed"]
     if missing:
         lines += ["", "missing:"] + [f"  {n}" for n in missing]
+    if benign_missing:
+        lines += ["", "Not exported by stock either (kmi_benign.tsv):"] + [f"  {n}  # {benign_ok[n]}" for n in benign_missing]
     if benign:
         lines += ["", "CRC changed but not used by any stock module (kmi_benign.tsv):"] + [f"  {n}: 0x{a:08x} != 0x{b:08x}  # {benign_ok[n]}" for n, a, b in benign]
     if changed:
@@ -105,6 +109,8 @@ def main():
 
     checked = sum(1 for n in abi if n in built)
     note = f" · {len(benign)} not used ({', '.join(n for n, _, _ in benign)})" if benign else ""
+    if benign_missing:
+        note += f" · {len(benign_missing)} absent on stock too"
     if vmlinux_only:
         print(f"{checked}/{len(abi)} ABI symbols in vmlinux · {len(changed)} CRC changed{note} (Image-only: module exports not built)")
     else:
