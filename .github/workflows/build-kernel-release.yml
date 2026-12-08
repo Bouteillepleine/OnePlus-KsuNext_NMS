@@ -29,7 +29,6 @@ on:
         type: choice
         options:
           - A16
-          - A17
           - android16-6.12
           - android15-6.6
           - android14-6.1
