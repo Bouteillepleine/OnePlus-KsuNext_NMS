@@ -2037,7 +2037,12 @@ runs:
         case "$KERNEL_VER" in 6.12|6.18) ds_branch=a16-6.12 ;; *) ds_branch="$OP_BRANCH" ;; esac
         case "$ds_branch" in
           a16-6.12)
-            patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/droidspaces/fix_sysvipc_kabi_a16-6.12.patch"
+            if [ "$KERNEL_VER" = 6.18 ]; then
+              # hidden from bindgen so the Rust exports keep stock CRCs
+              patch -p1 --forward < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/droidspaces/fix_sysvipc_kabi_a17-6.18.patch"
+            else
+              patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/droidspaces/fix_sysvipc_kabi_a16-6.12.patch"
+            fi
             ;;
           nms/sm8550|nms/sm7550)
             patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/droidspaces/fix_sysvipc_kabi_1_2_3.patch"
