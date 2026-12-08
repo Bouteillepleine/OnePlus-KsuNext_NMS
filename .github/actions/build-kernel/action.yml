@@ -3285,7 +3285,6 @@ runs:
         fi
         echo "bore=$bore" >> "$GITHUB_OUTPUT"
         echo "adios=$adios" >> "$GITHUB_OUTPUT"
-        printf 'bore\t%s\nadios\t%s\n' "$bore" "$adios" > "$RUNNER_TEMP/sched_summary.txt"
         echo "BORE: $bore · ADIOS: $adios"
 
     - name: Verify inte overlay was baked
@@ -3789,23 +3788,6 @@ runs:
         path: ${{ env.ARTIFACTS_FOLDER }}/${{ env.ZIP_NAME }}
         archive: false
         compression-level: 0
-        retention-days: 7
-
-    - name: Name the scheduler summary after the ZIP
-      if: success() && steps.create_zip.conclusion == 'success'
-      shell: bash
-      run: |
-        SCHED_TXT="${ZIP_NAME%.zip}.sched.txt"
-        cp "$RUNNER_TEMP/sched_summary.txt" "$RUNNER_TEMP/$SCHED_TXT"
-        echo "SCHED_TXT=$SCHED_TXT" >> "$GITHUB_ENV"
-
-    - name: Upload scheduler summary
-      if: success() && steps.create_zip.conclusion == 'success'
-      uses: actions/upload-artifact@v7
-      with:
-        name: ${{ env.SCHED_TXT }}
-        path: ${{ runner.temp }}/${{ env.SCHED_TXT }}
-        archive: false
         retention-days: 7
 
     - name: Upload ccache log

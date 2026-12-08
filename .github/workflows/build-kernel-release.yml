@@ -1135,7 +1135,7 @@ jobs:
         run: |
           echo "=== Start building the release notes ==="
 
-          declare -A device_info dev_bore=() dev_adios=()
+          declare -A device_info
           
           JSON_BUILD_DATA=$(jq -c '.' ./downloaded-artifacts/matrix.json)
           
@@ -1151,18 +1151,8 @@ jobs:
               nm_ver="${NOMOUNT_VERSION:-unknown}"
               full_model="${model}_${kernel_version}"
               device_info["$full_model"]="$model|$kernel_version|$ksu_type|$ksu_ver|$nm_ver|$zipname"
-              sched="downloaded-artifacts/${zipname}.sched.txt"
-              if [ -s "$sched" ]; then
-                grep -q $'^bore\t✅' "$sched" && dev_bore["$full_model"]=1 || dev_bore["$full_model"]=0
-                grep -q $'^adios\t✅' "$sched" && dev_adios["$full_model"]=1 || dev_adios["$full_model"]=0
-              fi
             fi
           done
-          n_dev=${#device_info[@]}
-          n_bore=0; n_adios=0; n_sched=${#dev_bore[@]}
-          for k in "${!dev_bore[@]}"; do n_bore=$((n_bore + dev_bore[$k])); n_adios=$((n_adios + dev_adios[$k])); done
-          # "on N of M" only when every device reported; older artifacts carry no sidecar
-          sched_scope() { [ "$n_sched" -eq "$n_dev" ] && [ "$1" -lt "$n_dev" ] && echo " · on $1 of $n_dev devices, see the device list" || true; }
           
           ksu_type="${{ fromJSON(needs.set-op-model.outputs.ksu_options_normalized)[0].type }}"
           ksu_ref="${{ fromJSON(needs.set-op-model.outputs.ksu_options_normalized)[0].hash }}"
@@ -1185,7 +1175,6 @@ jobs:
 
           if [ "${{ inputs.enable_bore }}" = "true" ]; then
             if [ "${{ inputs.bore_default_on }}" = "true" ]; then BORE_STATE="compiled in and **active from boot**"; else BORE_STATE="compiled in but **dormant**, enable at \`/proc/sys/kernel/sched_bore\`"; fi
-            BORE_STATE="${BORE_STATE}$(sched_scope "$n_bore")"
           else
             BORE_STATE="not built into this release"
           fi
@@ -1281,11 +1270,7 @@ jobs:
 
           ADIOS_VER=$(grep -m1 -ohE 'ADIOS_VERSION "[^"]+"' "$CVE_TMP"/kp/experimental/adios_ioscheduler_6.12.patch 2>/dev/null | cut -d'"' -f2 || true)
           if [ "${{ inputs.enable_adios }}" = "true" ]; then
-            if [ -n "$(sched_scope "$n_adios")" ]; then
-              ADIOS_STATE="**${ADIOS_VER:-built in}**, the default I/O scheduler$(sched_scope "$n_adios")"
-            else
-              ADIOS_STATE="**${ADIOS_VER:-built in}**, the default I/O scheduler on every kernel"
-            fi
+            ADIOS_STATE="**${ADIOS_VER:-built in}**, the default I/O scheduler on every kernel"
           else
             ADIOS_STATE="not built into this release"
           fi
@@ -1372,13 +1357,8 @@ jobs:
               [[ "$unicode" == "true" ]] && features+=("🔧 Unicode Fix")
               [[ "$ds" == "true" ]] && features+=("💻 Droidspaces")
               [[ "$ntsync" == "true" ]] && features+=("🔃 NTSync")
-              if [ -n "${dev_bore[$full_key]:-}" ]; then
-                [ "${dev_bore[$full_key]}" = 1 ] && features+=("🧠 BORE")
-                [ "${dev_adios[$full_key]}" = 1 ] && features+=("💾 ADIOS")
-              else
-                [ "${{ inputs.enable_bore }}" = "true" ] && features+=("🧠 BORE")
-                [ "${{ inputs.enable_adios }}" = "true" ] && features+=("💾 ADIOS")
-              fi
+              [ "${{ inputs.enable_bore }}" = "true" ] && features+=("🧠 BORE")
+              [ "${{ inputs.enable_adios }}" = "true" ] && features+=("💾 ADIOS")
               
               total=${#features[@]}
               if [ $total -eq 0 ]; then
