@@ -23,7 +23,7 @@
   "NMS": true,
   "stock_config": false,
   "opt": false,
-  "ds": false,
+  "ds": true,
   "bbg": false,
   "bbr": true,
   "bbr3": true,
