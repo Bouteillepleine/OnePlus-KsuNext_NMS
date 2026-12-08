@@ -67,7 +67,7 @@ inputs:
     type: boolean
     default: true
   susfs_ref:
-    description: 'simonpunk/susfs4ksu ref to patch SUSFS into the kernel from. auto = the gki-<android>-<kernel> branch of each device, a branch/tag/40-char SHA pins it, empty = build without SUSFS. It goes in AFTER the NoMount stack; hunks that no longer fit are re-anchored by kernel_patches/scripts/susfs_patch_surgery.py and the NoMount verifier runs again afterwards.'
+    description: 'simonpunk/susfs4ksu ref to patch SUSFS into the kernel from. auto = the gki-<android>-<kernel> branch of each device (6.18: gki-android16-6.12), a branch/tag/40-char SHA pins it, empty = build without SUSFS. It goes in AFTER the NoMount stack; hunks that no longer fit are re-anchored by kernel_patches/scripts/susfs_patch_surgery.py and the NoMount verifier runs again afterwards.'
     required: false
     type: string
     default: auto
@@ -882,12 +882,11 @@ runs:
         # Normalised here too: the caller passes susfs_ref through untouched,
         # and an empty value never survives a workflow_dispatch.
         case "$SUSFS_REF" in off|none|-1) SUSFS_REF="" ;; esac
-        if [ "$SUSFS_REF" = auto ] && [ "$KERNEL_VER" = 6.18 ]; then
-          echo "::notice::susfs4ksu has no gki-${ANDROID_VER}-6.18 branch; building without SUSFS"
-          SUSFS_REF=""
-        fi
         SUSFS_URL="https://gitlab.com/simonpunk/susfs4ksu.git"
         SUSFS_BRANCH="gki-${ANDROID_VER}-${KERNEL_VER}"
+        # susfs4ksu has no 6.18 branch. 6.18 takes the android16-6.12 patch;
+        # kernel_patches places what 6.18 rewrote (common/_susfs/android17-6.18).
+        if [ "$KERNEL_VER" = 6.18 ]; then SUSFS_BRANCH="gki-android16-6.12"; fi
         SUSFS_DIR="$GITHUB_WORKSPACE/susfs4ksu"
         rm -rf "$SUSFS_DIR"
         if [ -z "$SUSFS_REF" ]; then
@@ -1546,8 +1545,13 @@ runs:
         # re-applies the equalisation there when that tree shape is present and is
         # a no-op when it is not; the verify after it refuses a build where
         # NEITHER hook carries a probe, so the DANGER row cannot ship silently.
-        bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" postsusfs
-        bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify
+        # 6.18 carries no hook/ghost family for postsusfs to settle.
+        if [ "$KERNEL_VER" = 6.18 ]; then
+          bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify hookless
+        else
+          bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" postsusfs
+          bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify
+        fi
 
         cd "$COMMON_KERNEL_FOLDER"
         if ! grep -q 'ksu_handle_faccessat' fs/open.c; then
@@ -1620,7 +1624,11 @@ runs:
         # hiding less than it claims -- re-verifying is the only thing that
         # catches a susfs hunk having displaced one of them.
         if [ "${OP_NMS}" = true ]; then
-          bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify
+          if [ "$KERNEL_VER" = 6.18 ]; then
+            bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify hookless
+          else
+            bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify
+          fi
         fi
 
         echo "✅ SUSFS $SUSVER applied"
