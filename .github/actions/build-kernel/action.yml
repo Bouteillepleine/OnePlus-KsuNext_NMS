@@ -1914,14 +1914,18 @@ runs:
         echo "Applying main patch: $(basename "$MAIN_PATCH")"
         patch -p1 < "$MAIN_PATCH"
 
-        if [ "$ANDROID_VER" = "android16" ] && [ "$KERNEL_VER" = "6.12" ]; then
+        # 6.18 carries the 6.12 tcp_bbr3.c, so it takes the same 0002 and 0003.
+        BBR3_612=false
+        case "$ANDROID_VER-$KERNEL_VER" in android16-6.12|android17-6.18) BBR3_612=true ;; esac
+
+        if [ "$BBR3_612" = true ]; then
           if [ ! -f "$DEBUGFS_PATCH" ]; then
-            echo "::error::Required BBRv3 debugfs/tunables patch missing for android16-6.12"
+            echo "::error::Required BBRv3 debugfs/tunables patch missing for $ANDROID_VER-$KERNEL_VER"
             echo "Expected: $DEBUGFS_PATCH"
             exit 1
           fi
 
-          echo "Applying 6.12-only debugfs/tunables patch: $(basename "$DEBUGFS_PATCH")"
+          echo "Applying 6.12/6.18 debugfs/tunables patch: $(basename "$DEBUGFS_PATCH")"
           patch -p1 < "$DEBUGFS_PATCH"
         else
           echo "Skipping debugfs/tunables patch for $ANDROID_VER-$KERNEL_VER"
@@ -1934,7 +1938,7 @@ runs:
         # it routes tcp_notify_skb_loss_event()'s open-coded slot read through the
         # guarded accessor and makes 0002's SLAB_TYPESAFE_BY_RCU recycling safe to
         # observe, so it has to sit on top of both.
-        if [ "$ANDROID_VER" = "android16" ] && [ "$KERNEL_VER" = "6.12" ]; then
+        if [ "$BBR3_612" = true ]; then
           CTX_PATCH="$BBR3_DIR/0003-net-tcp-bbr3-own-the-private-ctx-per-socket-6.12.patch"
         else
           CTX_PATCH="$BBR3_DIR/0003-net-tcp-bbr3-own-the-private-ctx-per-socket-5.10-6.6.patch"
