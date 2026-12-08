@@ -39,7 +39,9 @@ for f in glob.glob(os.path.join(root, "*.json")):
     builds += 1
     base = re.sub(r"-\d+\.\d+\.\d+$", "", c["model"])
     gki = f"{c['android_version']}-{c['kernel_version']}"
-    lines.setdefault(gki, set()).add(name(base))
+    # A config built once for several devices names them in "covers".
+    names = [n.removeprefix("OnePlus ") for n in c["covers"].split(", ")] if c.get("covers") else [name(base)]
+    lines.setdefault(gki, set()).update(names)
 
 order = sorted(lines, key=lambda g: tuple(int(x) for x in g.split("-")[1].split(".")), reverse=True)
 devices = set().union(*lines.values())

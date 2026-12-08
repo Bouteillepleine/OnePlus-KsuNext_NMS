@@ -1,8 +1,9 @@
 {
-  "model": "OP15T-6.12.69",
+  "model": "OP-SNAPDRAGON-6.12.92",
+  "covers": "OnePlus 15, OnePlus 15T, OnePlus 15R, OnePlus Ace 6T, OnePlus Pad 3 Pro, OnePlus Pad 4",
   "soc": "canoe",
   "branch": "nms/sm8850",
-  "manifest": "oneplus_15t_6.12.69_gki_w.xml",
+  "manifest": "oneplus_snapdragon_6.12.92_gki_w.xml",
   "android_version": "android16",
   "kernel_version": "6.12",
   "os_version": "A16",
@@ -26,7 +27,8 @@
   "unicode": true,
   "ntsync": false,
   "blacklist_modules": "oplus_secure_guard_new,oplus_bsp_file_read_record",
-  "uname": "6-g5fd39602326e-ab16372235-4k",
-  "ktimestamp": "Thu Sep 17 08:57:15 UTC 2026",
-  "kcompiler": "Android (14043575, +pgo, +bolt, +lto, +mlgo, based on r536225) clang version 19.0.1 (https://android.googlesource.com/toolchain/llvm-project b3a530ec6537146650e42be89f1089e9a3588460), LLD 19.0.1"
+  "kabi_pin": "tegra_mc_2026-03,post_alloc_hook_refcount",
+  "uname": "6-gea16424de190-ab16995534-4k",
+  "stock_release": "6.12.69-android16-6-g5fd39602326e-ab16372235-4k",
+  "ktimestamp": "Thu Sep 17 08:57:15 UTC 2026"
 }

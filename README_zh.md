@@ -51,9 +51,11 @@ KMI 检查：每次构建都会将导出符号的 CRC 与原厂内核的 GKI ABI
 
 每个 Release 的 `00_DOWNLOADS.md` 列出了全部 ZIP 及其 SHA256。
 
-内核 ZIP 的命名为 `AK3_<机型>_<GKI 分支>-<内核版本>_<root>_<root 构建号>_NMS_<NoMount 版本>.zip`，例如 `AK3_OP15_android16-6.12.69_KSUN_33749_NMS_1.36.8.zip`。
+内核 ZIP 的命名为 `AK3_<机型>_<GKI 分支>-<内核版本>_<root>_<root 构建号>_NMS_<NoMount 版本>.zip`，例如 `AK3_OP-SNAPDRAGON_android16-6.12.69_KSUN_33749_NMS_1.36.8.zip`。
 
 构建同时覆盖 OxygenOS 与 ColorOS 16、17。
+
+在 6.12.69 固件上（`uname -r` 为 `6.12.69-android16-6-g5fd39602326e-ab16372235-4k`），OnePlus 15、15T、15R、Ace 6T、Pad 3 Pro、Pad 4 共用同一个内核 `AK3_OP-SNAPDRAGON_android16-6.12.<69/81/92>_…`，Ace 6 Ultra 使用 `AK3_OP-ACE-6-ULTRA_…`。三个版本都报告原厂 6.12.69 的 `uname`。6.12.23、6.12.38、6.12.58 固件仍按机型选择各自的 ZIP。
 
 ## 安装
 

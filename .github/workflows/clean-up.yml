@@ -94,17 +94,11 @@ on:
           - OP13r-6.1.141
           - OP15-6.12.23
           - OP15-6.12.58
-          - OP15-6.12.69
-          - OP15-6.12.81
-          - OP15-6.12.92
           - OP15T
-          - OP15T-6.12.69
-          - OP15T-6.12.81
-          - OP15T-6.12.92
           - OP15r
-          - OP15r-6.12.69
-          - OP15r-6.12.81
-          - OP15r-6.12.92
+          - OP-SNAPDRAGON-6.12.69
+          - OP-SNAPDRAGON-6.12.81
+          - OP-SNAPDRAGON-6.12.92
 
           # OnePlus Nord / N series
           - OP-NORD-3
@@ -153,9 +147,6 @@ on:
           - OP-ACE-6-ULTRA-6.12.81
           - OP-ACE-6-ULTRA-6.12.92
           - OP-ACE-6T
-          - OP-ACE-6T-6.12.69
-          - OP-ACE-6T-6.12.81
-          - OP-ACE-6T-6.12.92
           - OP-TURBO-6
           - OP-TURBO-6V
           - OP-TURBO-6V-6.1.118
@@ -174,15 +165,9 @@ on:
           - OP-PAD-2-SM8650-6.1.157
           - OP-PAD-3-MT6897
           - OP-PAD-3-PRO
-          - OP-PAD-3-PRO-6.12.69
-          - OP-PAD-3-PRO-6.12.81
-          - OP-PAD-3-PRO-6.12.92
           - OP-PAD-3-SM8750
           - OP-PAD-3-SM8750-6.6.89
           - OP-PAD-4
-          - OP-PAD-4-6.12.69
-          - OP-PAD-4-6.12.81
-          - OP-PAD-4-6.12.92
           - OP-PAD-GO-2
           - OP-PAD-GO-2-6.1.157
           - OP-PAD-LITE
@@ -990,7 +975,7 @@ jobs:
           ### Drop every cache for one device
 
           ```bash
-          gh workflow run clean-up.yml -f cleanup_type=cache_only -f cache_pattern=all_caches -f device_filter=OP15-6.12.69 -f force_cleanup=true
+          gh workflow run clean-up.yml -f cleanup_type=cache_only -f cache_pattern=all_caches -f device_filter=OP-SNAPDRAGON-6.12.69 -f force_cleanup=true
           ```
 
           ### Prune orphaned toolchain mirror assets
