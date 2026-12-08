@@ -37,10 +37,15 @@ on:
           - android12-5.10
         default: A16
       op_target_model:
-        description: 'Optional exact/prefix model, or a comma-separated list: OP12, OP13-CPH, OP-NORD-4, OP12-6.1.118, or "OP-ACE-2,OP15-6.12.81". Case-sensitive. Empty = all.'
+        description: 'Optional exact/prefix model, or a comma-separated list: OP12, OP13-CPH, OP-NORD-4, OP12-6.1.118, or "OP-ACE-2,OP-SNAPDRAGON-6.12.81". Case-sensitive. Empty = all.'
         required: false
         type: string
         default: ''
+      same_firmware_kernels:
+        description: 'Also build the newer kernels made for a selected config''s firmware: OP-SNAPDRAGON-6.12.69 adds its 6.12.81 and 6.12.92. Untick to build the target alone.'
+        required: false
+        type: boolean
+        default: true
       ksu_options:
         description: 'Enter KernelSU Next build json. hash = a branch (dev) or a 40-char SHA. Floats with susfs_ref -- pin BOTH or neither; see susfs_ref below.'
         required: true
@@ -218,6 +223,27 @@ jobs:
                   | map(. as $t | $row.model == $t or (($row.model | startswith($t + "-")) and ($row.model[($t | length) + 1:] | test("^[0-9]"))))
                   | any))
             ')
+            # A config whose stock_release is a selected config's own banner is made for
+            # the same firmware (6.12.81/.92 report 6.12.69), so it rides along.
+            if [ "${{ github.event.inputs.same_firmware_kernels }}" != "false" ]; then
+              pool=$(jq -c "$jq_filter" matrix.json)
+              expanded=$(jq -c --argjson pool "$pool" '
+                def sub_re: "-[0-9]+\\.[0-9]+\\.[0-9]+$";
+                def base: .model | sub(sub_re; "");
+                . as $sel
+                | ($sel | map(select(.uname and (.model | test(sub_re))))
+                        | map({b: base, fw: ((.model | capture("-(?<v>[0-9]+\\.[0-9]+\\.[0-9]+)$").v) + "-" + .android_version + "-" + .uname)})) as $fws
+                | ($sel | map(.model)) as $have
+                | $sel + ($pool | map(select(. as $r
+                    | ($have | index($r.model)) == null
+                      and ($fws | any(.b == ($r | base) and .fw == $r.stock_release)))))
+              ' <<< "$filtered")
+              added=$(jq -r --argjson before "$filtered" '[.[].model] - [$before[].model] | join(", ")' <<< "$expanded")
+              if [ -n "$added" ]; then
+                echo "➕ Also building $added: made for the firmware of a selected config (untick same_firmware_kernels to skip)"
+                filtered="$expanded"
+              fi
+            fi
           else
             echo "ℹ️  No target model selected. Building all configs matching op_model='$input'."
           fi
@@ -1327,15 +1353,16 @@ jobs:
             feature_flags=$(jq -r --arg MODEL "$model" --arg ORIG_MODEL "$possible_orig_model" '
               ([ .[] | select(.model == $ORIG_MODEL) ][0]) //
               ([ .[] | select(.model == $MODEL) ][0]) |
-              "\(.hmbird // false)\t\(.NMS // false)\t\(.bbr // false)\t\(.bbr3 // false)\t\(.bbg // false)\t\(.ttl // false)\t\(.ip_set // false)\t\(.unicode // false)\t\(.ds // false)\t\(.ntsync // false)\t\(.stock_release // "-")\t\(.uname // "")"
+              "\(.hmbird // false)\t\(.NMS // false)\t\(.bbr // false)\t\(.bbr3 // false)\t\(.bbg // false)\t\(.ttl // false)\t\(.ip_set // false)\t\(.unicode // false)\t\(.ds // false)\t\(.ntsync // false)\t\(.stock_release // "-")\t\(.covers // "-")\t\(.uname // "")"
             ' <<< "$JSON_BUILD_DATA")
             
             features=()
+            covers="-"
             if [[ -z "$feature_flags" ]]; then
               echo "Warning: No JSON entry found for model: $model" >&2
               features_str="N/A"
             else
-              IFS=$'\t' read -r hmbird nms bbr bbr3 bbg ttl ip_set unicode ds ntsync stock_rel op_uname <<< "$feature_flags"
+              IFS=$'\t' read -r hmbird nms bbr bbr3 bbg ttl ip_set unicode ds ntsync stock_rel covers op_uname <<< "$feature_flags"
               
               [[ "$hmbird" == "true" ]] && features+=("🐦 HMBIRD")
               [[ "$nms" == "true" ]] && features+=("🫥 NoMount")
@@ -1379,6 +1406,7 @@ jobs:
             
             download_url="https://github.com/${REPO_OWNER}/${REPO_NAME}/releases/download/${NEW_TAG}/${zipfile}.zip"
             model_link="[$model]($download_url)"
+            [ "$covers" != "-" ] && model_link+="<br><sub>${covers}</sub>"
             if [ -n "$op_uname" ]; then
               banner="${full_kv}-${kernel_ver%%-*}-${op_uname}"
             else
