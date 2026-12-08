@@ -1271,10 +1271,6 @@ runs:
       shell: bash
       run: |
         bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" record-version
-        if [ "$KERNEL_VER" = 6.18 ]; then
-          echo "6.18: hookless engine only, the hook/ghost/pathhide families have no 6.18 variants"
-          exit 0
-        fi
         bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" hook
         bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" ghost
         bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" pathhide
@@ -1291,11 +1287,7 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        if [ "$KERNEL_VER" = 6.18 ]; then
-          bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify hookless
-        else
-          bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify
-        fi
+        bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify
 
     - name: Apply SUSFS
       if: ${{ env.SUSFS_ON == 'true' }}
@@ -1551,13 +1543,8 @@ runs:
         # re-applies the equalisation there when that tree shape is present and is
         # a no-op when it is not; the verify after it refuses a build where
         # NEITHER hook carries a probe, so the DANGER row cannot ship silently.
-        # 6.18 carries no hook/ghost family for postsusfs to settle.
-        if [ "$KERNEL_VER" = 6.18 ]; then
-          bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify hookless
-        else
-          bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" postsusfs
-          bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify
-        fi
+        bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" postsusfs
+        bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify
 
         cd "$COMMON_KERNEL_FOLDER"
         if ! grep -q 'ksu_handle_faccessat' fs/open.c; then
@@ -1630,11 +1617,7 @@ runs:
         # hiding less than it claims -- re-verifying is the only thing that
         # catches a susfs hunk having displaced one of them.
         if [ "${OP_NMS}" = true ]; then
-          if [ "$KERNEL_VER" = 6.18 ]; then
-            bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify hookless
-          else
-            bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify
-          fi
+          bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify
         fi
 
         echo "✅ SUSFS $SUSVER applied"
@@ -1647,7 +1630,7 @@ runs:
     # deferral state, so nothing already placed is touched twice. Kept separate
     # rather than hoisted: seqno must follow the SUSFS enable patch.
     - name: Settle deferred NoMount guards (no SUSFS)
-      if: ${{ env.OP_NMS == 'true' && env.SUSFS_ON != 'true' && env.KERNEL_VER != '6.18' }}
+      if: ${{ env.OP_NMS == 'true' && env.SUSFS_ON != 'true' }}
       shell: bash
       run: |
         set -euo pipefail
