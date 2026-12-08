@@ -1543,8 +1543,10 @@ runs:
         # re-applies the equalisation there when that tree shape is present and is
         # a no-op when it is not; the verify after it refuses a build where
         # NEITHER hook carries a probe, so the DANGER row cannot ship silently.
-        bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" postsusfs
-        bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify
+        if [ "${OP_NMS}" = true ]; then
+          bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" postsusfs
+          bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify
+        fi
 
         cd "$COMMON_KERNEL_FOLDER"
         if ! grep -q 'ksu_handle_faccessat' fs/open.c; then
