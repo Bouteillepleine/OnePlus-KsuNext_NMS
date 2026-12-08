@@ -52,12 +52,12 @@ inputs:
     type: boolean
     default: false
   enable_adios:
-    description: 'Enable ADIOS I/O scheduler support (5.10/5.15/6.1/6.6/6.12 kernels)'
+    description: 'Enable ADIOS I/O scheduler support (5.10/5.15/6.1/6.6/6.12/6.18 kernels)'
     required: false
     type: boolean
     default: true
   enable_bore:
-    description: 'Apply the KMI-safe BORE scheduler (6.12/6.6/6.1/5.15/5.10). ON by default.'
+    description: 'Apply the KMI-safe BORE scheduler (6.18/6.12/6.6/6.1/5.15/5.10). ON by default.'
     required: false
     type: boolean
     default: true
@@ -124,6 +124,12 @@ outputs:
   cve_backports:
     description: 'CVE backport results for this device (applied / already present / n/a)'
     value: ${{ steps.cve_summary.outputs.summary }}
+  bore:
+    description: 'BORE result for this device, read from the built .config'
+    value: ${{ steps.sched_summary.outputs.bore }}
+  adios:
+    description: 'ADIOS result for this device, read from the built .config'
+    value: ${{ steps.sched_summary.outputs.adios }}
   kmi_check:
     description: 'KMI check result (ABI symbols / missing / CRC changed)'
     value: ${{ steps.kmi_check.outputs.summary }}
@@ -2475,9 +2481,13 @@ runs:
         # distinct OnePlus tree in configs/a16 (28 trees): 0 rejects, 0 dangling
         # refs to ifdef'd-away symbols, 0 export delta, and sched_entity KABI
         # slot 1 free everywhere (all four slots plain ANDROID_KABI_RESERVE).
+        # 6.18 (OP16) is one stock GKI tree: its patch carries every hook and
+        # applies at -F0; bore_618_surgery.py only checks KABI slot 8.
         case "${KERNEL_VER}" in
-          6.12|6.6|6.1|5.15|5.10) ;;
-          *) echo "   no BORE patch for ${KERNEL_VER}; skipping"; echo "::endgroup::"; exit 0 ;;
+          6.18|6.12|6.6|6.1|5.15|5.10) ;;
+          *) echo "   no BORE patch for ${KERNEL_VER}; skipping"
+             echo "BORE_RESULT=no patch for ${KERNEL_VER}" >> "$GITHUB_ENV"
+             echo "::endgroup::"; exit 0 ;;
         esac
 
         PATCH="$BOUTEILLE_KERNEL_PATCHES_FOLDER/experimental/bore_${KERNEL_VER}.patch"
@@ -2487,6 +2497,7 @@ runs:
 
         if grep -q "CONFIG_SCHED_BORE" kernel/sched/sched.h 2>/dev/null; then
           echo "   BORE already present in this tree, skipping"
+          echo "BORE_RESULT=already in the tree" >> "$GITHUB_ENV"
           echo "::endgroup::"
           exit 0
         fi
@@ -2524,7 +2535,9 @@ runs:
         # minimum quantum -- a frozen 700us that BORE never drives -- so the
         # protection window would stop tracking BORE's base slice. The target
         # line is unique. Mirrors kernel_patches/.github/workflows/gki-build-bore.yml.
-        if grep -q 'u64 slice = normalized_sysctl_sched_base_slice;' kernel/sched/fair.c; then
+        if [ "${KERNEL_VER}" = "6.18" ]; then
+          echo "   set_protect_slice() handled by bore_6.18.patch"
+        elif grep -q 'u64 slice = normalized_sysctl_sched_base_slice;' kernel/sched/fair.c; then
           sed -i -E 's/^([[:space:]]*)u64 slice = normalized_sysctl_sched_base_slice;/\1u64 slice = sysctl_sched_base_slice;/' kernel/sched/fair.c
           grep -q 'u64 slice = sysctl_sched_base_slice;' kernel/sched/fair.c \
             || { echo "::error::set_protect_slice transform did not apply"; exit 1; }
@@ -2554,11 +2567,13 @@ runs:
         [ -n "$BORE_SRC" ] || { echo "::error::sched_bore definition not found after patching"; exit 1; }
         if [ "${{ inputs.bore_default_on }}" = "true" ]; then
           echo "   sched_bore defaults to 1 (active from boot)"
+          echo "BORE_RESULT=active at boot" >> "$GITHUB_ENV"
         else
           sed -i -E 's/^((u8|bool)[[:space:]]+__read_mostly[[:space:]]+sched_bore[[:space:]]*=[[:space:]]*)1;/\10;/' "$BORE_SRC"
           grep -qE '^(u8|bool)[[:space:]]+__read_mostly[[:space:]]+sched_bore[[:space:]]*=[[:space:]]*0;' "$BORE_SRC" \
             || { echo "::error::could not default sched_bore to 0 in $BORE_SRC"; exit 1; }
           echo "   sched_bore defaults to 0 in ${BORE_SRC##*/} (dormant; enable at /proc/sys/kernel/sched_bore)"
+          echo "BORE_RESULT=dormant, /proc/sys/kernel/sched_bore" >> "$GITHUB_ENV"
         fi
 
         # 6.6/6.1/5.15/5.10: the dequeue_task_fair BORE block was removed from the patch.
@@ -2650,6 +2665,20 @@ runs:
           fi
         fi
 
+        # 6.18: both scripts are mandatory. The slot check is what stops a
+        # p_bore() that silently shares a slot ACK has since given a field.
+        if [ "${KERNEL_VER}" = "6.18" ]; then
+          SURGERY="$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/bore_618_surgery.py"
+          VERIFY="$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/verify_bore_618.py"
+          for f in "$SURGERY" "$VERIFY"; do
+            [ -f "$f" ] || { echo "::error::BORE 6.18 needs scripts/${f##*/} from this patches_ref"; exit 1; }
+          done
+          cd "$COMMON_KERNEL_FOLDER"
+          python3 -I "$SURGERY" || { echo "::error::BORE 6.18 surgery failed"; exit 1; }
+          python3 -I "$VERIFY" "$COMMON_KERNEL_FOLDER" \
+            || { echo "::error::BORE hook placement verification failed"; exit 1; }
+        fi
+
         DEFCONFIG="$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig"
         if ! grep -q "^CONFIG_SCHED_BORE=" "$DEFCONFIG"; then
           echo "CONFIG_SCHED_BORE=y" >> "$DEFCONFIG"
@@ -2679,6 +2708,9 @@ runs:
         PATCH_FILE=""
 
         case "${KERNEL_VER}" in
+          "6.18")
+            PATCH_FILE="$ADIOS_PATCHES_FOLDER/adios_ioscheduler_6.18.patch"
+            ;;
           "6.12")
             PATCH_FILE="$ADIOS_PATCHES_FOLDER/adios_ioscheduler_6.12.patch"
             ;;
@@ -2698,6 +2730,7 @@ runs:
               PATCH_FILE="$ADIOS_PATCHES_FOLDER/adios_ioscheduler_6.1_mt6989.patch"
             elif [ "${TKERNEL_VER:-}" = "6.1.57" ] || [ "${TKERNEL_VER:-}" = "6.1.75" ]; then
               echo "::warning::ADIOS has no patch for ${TKERNEL_VER}; building without it"
+              echo "ADIOS_RESULT=no patch for ${TKERNEL_VER}" >> "$GITHUB_ENV"
               echo "::endgroup::"
               exit 0
             else
@@ -2705,7 +2738,8 @@ runs:
             fi
             ;;
           *)
-            echo "::warning::ADIOS not configured for kernel ${KERNEL_VER} (supported: 5.10, 5.15, 6.1, 6.6, 6.12)"
+            echo "::warning::ADIOS not configured for kernel ${KERNEL_VER} (supported: 5.10, 5.15, 6.1, 6.6, 6.12, 6.18)"
+            echo "ADIOS_RESULT=no patch for ${KERNEL_VER}" >> "$GITHUB_ENV"
             echo "::endgroup::"
             exit 0
             ;;
@@ -3069,7 +3103,7 @@ runs:
           REQUIRED_SYMS="$REQUIRED_SYMS CONFIG_AUTOFDO_CLANG"
         fi
         case "${KERNEL_VER}" in
-          6.12|6.6|6.1|5.15|5.10)
+          6.18|6.12|6.6|6.1|5.15|5.10)
             [ "${{ inputs.enable_bore }}" = "true" ] && REQUIRED_SYMS="$REQUIRED_SYMS CONFIG_SCHED_BORE" ;;
         esac
         # KSU_SUSFS depends on THREAD_INFO_IN_TASK, so olddefconfig silently drops
@@ -3231,6 +3265,25 @@ runs:
           echo "::error::KMI broken on ${OP_MODEL:-device}: $s. Stock vendor modules that import these symbols would not load."
           exit 1
         fi
+
+    - name: Summarize schedulers
+      id: sched_summary
+      if: ${{ always() && steps.build_kernel_step.outcome == 'success' }}
+      shell: bash
+      run: |
+        # What this device's kernel was built with, from its own .config, not
+        # from the inputs: a KMI without a patch skips the step and builds without.
+        CFG="$COMMON_KERNEL_FOLDER/out/.config"
+        if grep -qx 'CONFIG_SCHED_BORE=y' "$CFG"; then bore="✅ ${BORE_RESULT:-built in}"; else bore="❌ ${BORE_RESULT:-off}"; fi
+        if grep -qx 'CONFIG_MQ_IOSCHED_ADIOS=y' "$CFG"; then
+          if grep -qx 'CONFIG_MQ_IOSCHED_DEFAULT_ADIOS=y' "$CFG"; then adios="✅ default"; else adios="✅ built in, not default"; fi
+        else
+          adios="❌ ${ADIOS_RESULT:-off}"
+        fi
+        echo "bore=$bore" >> "$GITHUB_OUTPUT"
+        echo "adios=$adios" >> "$GITHUB_OUTPUT"
+        printf 'bore\t%s\nadios\t%s\n' "$bore" "$adios" > "$RUNNER_TEMP/sched_summary.txt"
+        echo "BORE: $bore · ADIOS: $adios"
 
     - name: Verify inte overlay was baked
       if: ${{ env.INTE_OVERLAY_EMBEDDED == '1' }}
@@ -3733,6 +3786,23 @@ runs:
         path: ${{ env.ARTIFACTS_FOLDER }}/${{ env.ZIP_NAME }}
         archive: false
         compression-level: 0
+        retention-days: 7
+
+    - name: Name the scheduler summary after the ZIP
+      if: success() && steps.create_zip.conclusion == 'success'
+      shell: bash
+      run: |
+        SCHED_TXT="${ZIP_NAME%.zip}.sched.txt"
+        cp "$RUNNER_TEMP/sched_summary.txt" "$RUNNER_TEMP/$SCHED_TXT"
+        echo "SCHED_TXT=$SCHED_TXT" >> "$GITHUB_ENV"
+
+    - name: Upload scheduler summary
+      if: success() && steps.create_zip.conclusion == 'success'
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.SCHED_TXT }}
+        path: ${{ runner.temp }}/${{ env.SCHED_TXT }}
+        archive: false
         retention-days: 7
 
     - name: Upload ccache log
