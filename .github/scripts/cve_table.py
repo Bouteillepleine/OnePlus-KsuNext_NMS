@@ -2,7 +2,7 @@ import os, re, sys
 from collections import OrderedDict
 
 root = sys.argv[1]
-order = ["5.10", "5.15", "6.1", "6.6", "6.12"]
+order = ["5.10", "5.15", "6.1", "6.6", "6.12", "6.18"]
 kmis = [k for k in order if os.path.isdir(os.path.join(root, k))]
 rows = OrderedDict()
 
