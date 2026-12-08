@@ -41,6 +41,11 @@ on:
         required: false
         type: string
         default: ''
+      same_firmware_kernels:
+        description: 'Also build the newer kernels made for a selected config''s firmware: OP-SNAPDRAGON-6.12.69 adds its 6.12.81 and 6.12.92. Untick to build the target alone.'
+        required: false
+        type: boolean
+        default: true
       ksu_options:
         description: 'Enter KernelSU Next build json. hash = a branch (dev) or a 40-char SHA. Floats with susfs_ref -- pin BOTH or neither; see susfs_ref below.'
         required: true
@@ -218,6 +223,27 @@ jobs:
                   | map(. as $t | $row.model == $t or (($row.model | startswith($t + "-")) and ($row.model[($t | length) + 1:] | test("^[0-9]"))))
                   | any))
             ')
+            # A config whose stock_release is a selected config's own banner is made for
+            # the same firmware (6.12.81/.92 report 6.12.69), so it rides along.
+            if [ "${{ github.event.inputs.same_firmware_kernels }}" != "false" ]; then
+              pool=$(jq -c "$jq_filter" matrix.json)
+              expanded=$(jq -c --argjson pool "$pool" '
+                def sub_re: "-[0-9]+\\.[0-9]+\\.[0-9]+$";
+                def base: .model | sub(sub_re; "");
+                . as $sel
+                | ($sel | map(select(.uname and (.model | test(sub_re))))
+                        | map({b: base, fw: ((.model | capture("-(?<v>[0-9]+\\.[0-9]+\\.[0-9]+)$").v) + "-" + .android_version + "-" + .uname)})) as $fws
+                | ($sel | map(.model)) as $have
+                | $sel + ($pool | map(select(. as $r
+                    | ($have | index($r.model)) == null
+                      and ($fws | any(.b == ($r | base) and .fw == $r.stock_release)))))
+              ' <<< "$filtered")
+              added=$(jq -r --argjson before "$filtered" '[.[].model] - [$before[].model] | join(", ")' <<< "$expanded")
+              if [ -n "$added" ]; then
+                echo "➕ Also building $added: made for the firmware of a selected config (untick same_firmware_kernels to skip)"
+                filtered="$expanded"
+              fi
+            fi
           else
             echo "ℹ️  No target model selected. Building all configs matching op_model='$input'."
           fi
