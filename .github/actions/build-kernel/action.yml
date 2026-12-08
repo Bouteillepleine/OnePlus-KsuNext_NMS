@@ -1793,7 +1793,10 @@ runs:
         BRANCH_SUFFIX=$(basename "$OP_BRANCH")
         
         NTSYNC_PATCH=""
-        if [ -f "$NTSYNC_FOLDER/ntsync_compat_${GKI_KEY}_${OP_OS_VERSION}.patch" ]; then
+        if [ "$KERNEL_VER" = 6.18 ]; then
+          # in-tree since 6.14; ntsync_base adds the /dev/ntsync permissions apps need
+          echo "6.18 carries ntsync, no compat patch"
+        elif [ -f "$NTSYNC_FOLDER/ntsync_compat_${GKI_KEY}_${OP_OS_VERSION}.patch" ]; then
           NTSYNC_PATCH="$NTSYNC_FOLDER/ntsync_compat_${GKI_KEY}_${OP_OS_VERSION}.patch"
         elif [ -f "$NTSYNC_FOLDER/ntsync_compat_${GKI_KEY}.patch" ]; then
           NTSYNC_PATCH="$NTSYNC_FOLDER/ntsync_compat_${GKI_KEY}.patch"
@@ -1802,15 +1805,16 @@ runs:
           exit 1
         fi
         
-        echo "Using patch: $(basename $NTSYNC_PATCH)"
-        if [ "$ANDROID_VER" = "android16" ] && [ "$KERNEL_VER" = "6.12" ]; then
-          echo "Removing pre-existing ntsync files for android16-6.12"
+        if [ "$GKI_KEY" = android16-6.12 ] || [ "$KERNEL_VER" = 6.18 ]; then
+          echo "Removing pre-existing ntsync files for $GKI_KEY"
           rm -f include/uapi/linux/ntsync.h
           rm -f drivers/misc/ntsync.c
         fi
         
-        echo "Patching $(basename $NTSYNC_PATCH)!"
-        patch -p1 --forward < "$NTSYNC_PATCH"
+        if [ -n "$NTSYNC_PATCH" ]; then
+          echo "Patching $(basename $NTSYNC_PATCH)!"
+          patch -p1 --forward < "$NTSYNC_PATCH"
+        fi
         echo "Patching ntsync_base!"
         patch -p1 --forward < "$NTSYNC_FOLDER/ntsync_base.patch"
         cat >> "$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig" <<EOF
