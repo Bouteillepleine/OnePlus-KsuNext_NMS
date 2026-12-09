@@ -92,7 +92,7 @@ def fetch_sublevel(fetch, repo, revision):
 
 def resolve(entry, manifests_dir, cache):
     name = entry.get("manifest") or ""
-    path = os.path.join(manifests_dir, (entry.get("os_version") or "").lower(), name)
+    path = os.path.join(manifests_dir, name)
     if not os.path.isfile(path):
         return None, "no manifest file at %s" % path
     try:
@@ -129,9 +129,7 @@ def main():
         wanted = {}
         for e in entries:
             name = e.get("manifest") or ""
-            path = os.path.join(
-                args.manifests, (e.get("os_version") or "").lower(), name
-            )
+            path = os.path.join(args.manifests, name)
             if not os.path.isfile(path):
                 continue
             try:

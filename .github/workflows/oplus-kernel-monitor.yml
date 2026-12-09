@@ -349,7 +349,7 @@ jobs:
         run: |
           set -uo pipefail
           python3 -I main/.github/scripts/check_manifest_pins.py \
-            main/configs/a16 main/manifests/a16 "main/$STATE_FILE" > /tmp/pin_report.md || true
+            main/configs main/manifests "main/$STATE_FILE" > /tmp/pin_report.md || true
           cat /tmp/pin_report.md
           {
             echo "pin_report<<PINEOF"

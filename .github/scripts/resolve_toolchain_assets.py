@@ -135,7 +135,6 @@ def fetch_manifest(cfg, manifests_dir, dest):
     model = cfg.get("model", "Unknown")
     manifest = cfg.get("manifest", "")
     branch = cfg.get("branch", "")
-    os_version = cfg.get("os_version", "").lower()
 
     if manifest.startswith("https://"):
         print(f"[{model}] Fetching manifest URL: {manifest}", file=sys.stderr)
@@ -145,7 +144,7 @@ def fetch_manifest(cfg, manifests_dir, dest):
         return
 
     if branch.startswith("nms/"):
-        local_manifest = Path(manifests_dir) / os_version / manifest
+        local_manifest = Path(manifests_dir) / manifest
         print(f"[{model}] Using local manifest: {local_manifest}", file=sys.stderr)
         if not local_manifest.exists():
             raise FileNotFoundError(f"Local manifest not found: {local_manifest}")

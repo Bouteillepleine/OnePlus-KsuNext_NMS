@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import xml.etree.ElementTree as ET
+from collections import Counter
 from pathlib import Path
 
 REQUIRED_FIELDS = (
@@ -19,82 +21,81 @@ REQUIRED_FIELDS = (
 )
 
 
-def check_configs(root: Path, errors: list[str]) -> None:
-    config_dirs = sorted(p for p in (root / "configs").glob("a[0-9]*") if p.is_dir())
-    if not config_dirs:
-        errors.append("configs/ contains no aNN directories")
+def check_configs(root: Path, errors: list[str]) -> dict[str, str]:
+    """Return manifest filename -> os_version of the configs that use it."""
+    configs_dir = root / "configs"
+    configs = sorted(configs_dir.glob("*.json"))
+    if not configs:
+        errors.append("configs/ contains no JSON configurations")
 
-    seen: dict[tuple[str, str], Path] = {}
+    # set-op-model collects configs/**/*.json, so a stray subfolder would build.
+    for path in sorted(configs_dir.glob("*/**/*.json")):
+        errors.append(f"{path.relative_to(root).as_posix()}: configs must sit directly in configs/")
 
-    for config_dir in config_dirs:
-        expected_os = f"A{config_dir.name[1:]}"
-        manifest_dir = root / "manifests" / config_dir.name
-        configs = sorted(config_dir.glob("*.json"))
-        if not configs:
-            errors.append(f"{config_dir.relative_to(root).as_posix()} has no JSON configurations")
+    manifest_os: dict[str, str] = {}
 
-        for path in configs:
-            rel = path.relative_to(root).as_posix()
-            if path.is_symlink() or not path.is_file():
-                errors.append(f"{rel}: not a regular file")
-                continue
-            try:
-                data = json.loads(path.read_text(encoding="utf-8"))
-            except Exception as exc:
-                errors.append(f"{rel}: invalid JSON: {exc}")
-                continue
-            if not isinstance(data, dict):
-                errors.append(f"{rel}: not a JSON object")
-                continue
+    for path in configs:
+        rel = path.relative_to(root).as_posix()
+        if path.is_symlink() or not path.is_file():
+            errors.append(f"{rel}: not a regular file")
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            errors.append(f"{rel}: invalid JSON: {exc}")
+            continue
+        if not isinstance(data, dict):
+            errors.append(f"{rel}: not a JSON object")
+            continue
 
-            for field in REQUIRED_FIELDS:
-                value = data.get(field)
-                if not isinstance(value, str) or not value.strip():
-                    errors.append(f"{rel}: {field} must be a non-empty string")
+        for field in REQUIRED_FIELDS:
+            value = data.get(field)
+            if not isinstance(value, str) or not value.strip():
+                errors.append(f"{rel}: {field} must be a non-empty string")
 
-            if data.get("os_version") != expected_os:
-                errors.append(f"{rel}: os_version must be {expected_os!r}")
+        os_version = data.get("os_version")
+        if not isinstance(os_version, str) or not re.fullmatch(r"A\d+", os_version):
+            errors.append(f"{rel}: os_version must look like 'A16'")
 
-            # set-op-model selects devices on .model, so it has to be the
-            # filename and it has to be unique within an OS group.
-            if data.get("model") != path.stem:
-                errors.append(f"{rel}: model must be {path.stem!r}")
-            identity = (str(data.get("os_version")), str(data.get("model")))
-            if identity in seen:
-                errors.append(
-                    f"{rel}: duplicate os_version/model {identity!r}, already used by "
-                    f"{seen[identity].relative_to(root).as_posix()}"
-                )
-            else:
-                seen[identity] = path
+        # set-op-model selects devices on .model, so it has to be the filename.
+        if data.get("model") != path.stem:
+            errors.append(f"{rel}: model must be {path.stem!r}")
 
-            manifest = data.get("manifest")
-            if (
-                not isinstance(manifest, str)
-                or not manifest.endswith(".xml")
-                or Path(manifest).name != manifest
-            ):
-                errors.append(f"{rel}: manifest must be a local .xml filename")
-            else:
-                target = manifest_dir / manifest
-                if target.is_symlink() or not target.is_file():
-                    errors.append(f"{rel}: missing manifest {target.relative_to(root).as_posix()}")
+        manifest = data.get("manifest")
+        if (
+            not isinstance(manifest, str)
+            or not manifest.endswith(".xml")
+            or Path(manifest).name != manifest
+        ):
+            errors.append(f"{rel}: manifest must be a local .xml filename")
+        else:
+            target = root / "manifests" / manifest
+            if target.is_symlink() or not target.is_file():
+                errors.append(f"{rel}: missing manifest {target.relative_to(root).as_posix()}")
+            manifest_os.setdefault(manifest, str(os_version))
+
+    return manifest_os
 
 
-def check_manifests(root: Path, errors: list[str]) -> int:
-    paths = sorted((root / "manifests").glob("a[0-9]*/*.xml"))
+def check_manifests(root: Path, errors: list[str], manifest_os: dict[str, str]) -> int:
+    manifests_dir = root / "manifests"
+    paths = sorted(manifests_dir.glob("*.xml"))
     if not paths:
         errors.append("manifests/ contains no XML manifests")
+    for path in sorted(manifests_dir.glob("*/**/*.xml")):
+        errors.append(f"{path.relative_to(root).as_posix()}: manifests must sit directly in manifests/")
 
     # kernel-source-sync resolves the mirror asset as {label}-{revision}.tar.gz,
     # so a stray AnyKernel3 revision misses the toolchain cache and only falls
-    # back to a direct download on runs of four devices or fewer. Checked per OS
-    # generation: a17's raw 6.18 Image needs AnyKernel3@op16, which a16 does not.
+    # back to a direct download on runs of four devices or fewer. Checked per
+    # os_version: A17's raw 6.18 Image needs AnyKernel3@op16, which A16 does not.
     ak3_by_os: dict[str, dict[str, list[str]]] = {}
+    # A manifest no config uses is held to the fleet's usual AnyKernel3.
+    usual_os = Counter(manifest_os.values()).most_common(1)[0][0] if manifest_os else ""
 
     for path in paths:
         rel = path.relative_to(root).as_posix()
-        ak3 = ak3_by_os.setdefault(path.parent.name, {})
+        ak3 = ak3_by_os.setdefault(manifest_os.get(path.name, usual_os), {})
         if path.is_symlink() or not path.is_file():
             errors.append(f"{rel}: not a regular file")
             continue
@@ -130,8 +131,8 @@ def main() -> int:
     root = Path(__file__).resolve().parents[2]
     errors: list[str] = []
 
-    check_configs(root, errors)
-    manifest_count = check_manifests(root, errors)
+    manifest_os = check_configs(root, errors)
+    manifest_count = check_manifests(root, errors, manifest_os)
 
     if errors:
         for error in errors:
@@ -139,7 +140,7 @@ def main() -> int:
         print(f"{len(errors)} problem(s) found", file=sys.stderr)
         return 1
 
-    config_count = sum(1 for _ in (root / "configs").glob("a[0-9]*/*.json"))
+    config_count = sum(1 for _ in (root / "configs").glob("*.json"))
     print(f"validated {config_count} configurations and {manifest_count} manifests")
     return 0
 

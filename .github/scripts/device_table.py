@@ -1,6 +1,6 @@
 import glob, json, os, re, sys
 
-root = sys.argv[1] if len(sys.argv) > 1 else "configs/a16"
+root = sys.argv[1] if len(sys.argv) > 1 else "configs"
 series = ["", "Nord", "Ace", "Turbo", "Pad"]
 fixed = {"OP-ACE-5-RACE": "Ace 5 Racing", "OP-NORD-4-CE": "Nord CE4", "OP-OPEN": "Open"}
 
@@ -36,6 +36,9 @@ builds = 0
 for f in glob.glob(os.path.join(root, "*.json")):
     with open(f) as fh:
         c = json.load(fh)
+    # Same set as op_model All: OP16 (A17) stays out until it boots.
+    if c.get("os_version") != "A16":
+        continue
     builds += 1
     base = re.sub(r"-\d+\.\d+\.\d+$", "", c["model"])
     gki = f"{c['android_version']}-{c['kernel_version']}"

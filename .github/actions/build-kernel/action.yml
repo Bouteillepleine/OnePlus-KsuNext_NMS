@@ -2481,7 +2481,7 @@ runs:
         echo "::group::Apply BORE scheduler"
 
         # All five versions are wired. Static-verified 2026-11-06 against every
-        # distinct OnePlus tree in configs/a16 (28 trees): 0 rejects, 0 dangling
+        # distinct OnePlus tree in configs/ (28 trees): 0 rejects, 0 dangling
         # refs to ifdef'd-away symbols, 0 export delta, and sched_entity KABI
         # slot 1 free everywhere (all four slots plain ANDROID_KABI_RESERVE).
         # 6.18 (OP16) is one stock GKI tree: its patch carries every hook and
