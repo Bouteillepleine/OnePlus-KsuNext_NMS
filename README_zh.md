@@ -57,6 +57,20 @@ KMI 检查：每次构建都会将导出符号的 CRC 与原厂内核的 GKI ABI
 
 在 6.12.69 固件上也可以刷入我们的 `android16-6.12.81` 或 `android16-6.12.92` 内核：`uname -r` 仍显示 `6.12.69-android16-6-g5fd39602326e-ab16372235-4k`，Play Integrity 保持通过。OnePlus 15、15T、15R、Ace 6T、Pad 3 Pro、Pad 4 共用 `AK3_OP-SNAPDRAGON_…`，Ace 6 Ultra 使用 `AK3_OP-ACE-6-ULTRA_…`。
 
+### OnePlus 16（测试）
+
+OnePlus 16（6.18 内核）的测试内核已就绪。它还没有在真机上启动过，只有在你能进入 fastboot 并还原的情况下才刷入。
+
+- 固件：仅限国行 `17.0.2.301`。刷入前，`uname -r` 必须显示 `6.18.21-android17-5-g5489049a8442-ab16881216-4k`。
+- 内容：KernelSU Next + SUSFS。不含 NoMount，请不要安装 NoMount Suite。
+- [op16-test-1](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/tag/op16-test-1)：内核 ZIP、管理器，以及原厂 `17.0.2.301` 的 `boot.img`，以备还原。
+
+1. 备份你自己的 `boot.img`。
+2. 用 Kernel Flasher 刷入内核 ZIP，安装管理器，然后重启。
+3. 如果无法开机：进入 fastboot，执行 `fastboot flash boot OP16_PYB110_17.0.2.301_CN01_stock_boot.img`。
+
+请在 [Issues](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/issues) 中告诉我们：能否开机、root 是否正常，以及哪些功能异常（Wi-Fi、相机、指纹、基带、充电）。
+
 ## 安装
 
 前提：已解锁 Bootloader、已备份原厂 `boot.img`、已安装 [Kernel Flasher](https://github.com/fatalcoder524/KernelFlasher/releases)。
