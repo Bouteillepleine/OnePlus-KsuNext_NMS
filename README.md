@@ -184,7 +184,7 @@ A test kernel for the OnePlus 16 (6.18) is ready. It hasn't been booted on a dev
 
 1. Back up your own `boot.img`.
 2. Flash the kernel ZIP with Kernel Flasher, install the manager, and reboot.
-3. If it doesn't boot: unzip the stock ZIP, boot to fastboot, and run `fastboot flash boot boot.img`.
+3. If it doesn't boot: boot to fastboot and run `fastboot flash boot OP16_PYB110_17.0.2.301_CN01_stock_boot.img`.
 
 Tell us in [Issues](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/issues) whether it boots, whether root works, and anything that's broken (Wi-Fi, camera, fingerprint, modem, charging).
 
