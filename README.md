@@ -168,29 +168,9 @@ A kernel ZIP is named `AK3_<device>_<GKI branch>-<kernel version>_<root>_<root b
 
 The builds cover OxygenOS and ColorOS 16 and 17.
 
-### 6.12 devices on the 6.12.69 firmware
+### 6.12.69 firmware
 
-If `uname -r` reads `6.12.69-android16-6-g5fd39602326e-ab16372235-4k`, pick your ZIP by chip:
-
-| Device | Chip | ZIP |
-|---|---|---|
-| OnePlus 15 | SM8850 | `AK3_OP-SNAPDRAGON_…` |
-| OnePlus 15T | SM8850 | `AK3_OP-SNAPDRAGON_…` |
-| OnePlus Pad 3 Pro | SM8850 | `AK3_OP-SNAPDRAGON_…` |
-| OnePlus Pad 4 | SM8850 | `AK3_OP-SNAPDRAGON_…` |
-| OnePlus 15R | SM8845 | `AK3_OP-SNAPDRAGON_…` |
-| OnePlus Ace 6T | SM8845 | `AK3_OP-SNAPDRAGON_…` |
-| OnePlus Ace 6 Ultra | Dimensity 9500 | `AK3_OP-ACE-6-ULTRA_…` |
-
-Each comes in three kernels, and all three report the stock 6.12.69 `uname`:
-
-| Kernel | Snapdragon | Ace 6 Ultra |
-|---|---|---|
-| 6.12.69, the stock sublevel | `AK3_OP-SNAPDRAGON_android16-6.12.69_…` | `AK3_OP-ACE-6-ULTRA_android16-6.12.69_…` |
-| 6.12.81 | `AK3_OP-SNAPDRAGON_android16-6.12.81_…` | `AK3_OP-ACE-6-ULTRA_android16-6.12.81_…` |
-| 6.12.92 | `AK3_OP-SNAPDRAGON_android16-6.12.92_…` | `AK3_OP-ACE-6-ULTRA_android16-6.12.92_…` |
-
-On 6.12.23, 6.12.38 or 6.12.58 firmware, use your device's own ZIP (`AK3_OP15_…`, `AK3_OP15r_…`, `AK3_OP-PAD-4_…` and so on): those firmwares differ by device.
+On `6.12.69` firmware you can also flash our `android16-6.12.81` or `android16-6.12.92` kernel: `uname -r` still shows `6.12.69-android16-6-g5fd39602326e-ab16372235-4k`, which keeps Play Integrity green. The OnePlus 15, 15T, 15R, Ace 6T, Pad 3 Pro and Pad 4 share `AK3_OP-SNAPDRAGON_…`; the Ace 6 Ultra uses `AK3_OP-ACE-6-ULTRA_…`.
 
 Each release's `00_DOWNLOADS.md` lists every ZIP with its SHA256.
 

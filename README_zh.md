@@ -55,7 +55,7 @@ KMI 检查：每次构建都会将导出符号的 CRC 与原厂内核的 GKI ABI
 
 构建同时覆盖 OxygenOS 与 ColorOS 16、17。
 
-在 6.12.69 固件上（`uname -r` 为 `6.12.69-android16-6-g5fd39602326e-ab16372235-4k`），OnePlus 15、15T、15R、Ace 6T、Pad 3 Pro、Pad 4 共用同一个内核 `AK3_OP-SNAPDRAGON_android16-6.12.<69/81/92>_…`，Ace 6 Ultra 使用 `AK3_OP-ACE-6-ULTRA_…`。三个版本都报告原厂 6.12.69 的 `uname`。6.12.23、6.12.38、6.12.58 固件仍按机型选择各自的 ZIP。
+在 6.12.69 固件上也可以刷入我们的 `android16-6.12.81` 或 `android16-6.12.92` 内核：`uname -r` 仍显示 `6.12.69-android16-6-g5fd39602326e-ab16372235-4k`，Play Integrity 保持通过。OnePlus 15、15T、15R、Ace 6T、Pad 3 Pro、Pad 4 共用 `AK3_OP-SNAPDRAGON_…`，Ace 6 Ultra 使用 `AK3_OP-ACE-6-ULTRA_…`。
 
 ## 安装
 
