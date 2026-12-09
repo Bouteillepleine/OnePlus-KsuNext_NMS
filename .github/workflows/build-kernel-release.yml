@@ -28,13 +28,13 @@ on:
         required: true
         type: choice
         options:
-          - A16
+          - All
           - android16-6.12
           - android15-6.6
           - android14-6.1
           - android13-5.15
           - android12-5.10
-        default: A16
+        default: All
       op_target_model:
         description: 'Optional exact/prefix model, or a comma-separated list: OP12, OP13-CPH, OP-NORD-4, OP12-6.1.118, or "OP-ACE-2,OP-SNAPDRAGON-6.12.81". Case-sensitive. Empty = all.'
         required: false
@@ -193,8 +193,9 @@ jobs:
           jq_filter="."
           
           case "$input" in
-            A16|A17)
-              jq_filter="map(select(.os_version == \"$input\"))"
+            All)
+              # OP16 (A17) stays out until it boots.
+              jq_filter="map(select(.os_version == \"A16\"))"
               ;;
             android*-*.*)
               IFS='-' read -r av kv <<< "$input"
@@ -202,7 +203,6 @@ jobs:
               jq_filter="map(select(.os_version == \"A16\")) | map(select(.android_version == \"$av\" and .kernel_version == \"$kv\"))"
               
               echo "ℹ️  Android-Kernel filter applied: $av-$kv"
-              echo "   Restricted to: A16 only"
               ;;
             *)
               echo "::warning::Unknown input '$input'. Using empty filter."
@@ -527,11 +527,6 @@ jobs:
           
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "> **💡 Note:** Hashes are resolved at run time via API calls before builds start." >> $GITHUB_STEP_SUMMARY
-          
-          if [[ "${{ inputs.op_model }}" == android*-*.* ]]; then
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "> **⚠️ Android-Kernel Filter:** Only A16 devices will be built for \`${{ inputs.op_model }}\`" >> $GITHUB_STEP_SUMMARY
-          fi
 
   mirror_toolchain:
     needs: set-op-model
