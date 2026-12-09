@@ -174,6 +174,20 @@ On `6.12.69` firmware you can also flash our `android16-6.12.81` or `android16-6
 
 Each release's `00_DOWNLOADS.md` lists every ZIP with its SHA256.
 
+### OnePlus 16 (testers)
+
+A test kernel for the OnePlus 16 (6.18) is ready. It hasn't been booted on a device yet, so only flash it if you can get to fastboot and restore.
+
+- Firmware: CN `17.0.2.301` only. Before flashing, `uname -r` must show `6.18.21-android17-5-g5489049a8442-ab16881216-4k`.
+- Contents: KernelSU Next + SUSFS. No NoMount, so skip NoMount Suite.
+- [op16-test-1](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/tag/op16-test-1): the kernel ZIP, the manager, and the stock `17.0.2.301` `boot.img` in case you need to go back.
+
+1. Back up your own `boot.img`.
+2. Flash the kernel ZIP with Kernel Flasher, install the manager, and reboot.
+3. If it doesn't boot: unzip the stock ZIP, boot to fastboot, and run `fastboot flash boot boot.img`.
+
+Tell us in [Issues](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/issues) whether it boots, whether root works, and anything that's broken (Wi-Fi, camera, fingerprint, modem, charging).
+
 ## Installation
 
 You need an unlocked bootloader, a backup of your stock `boot.img`, and [Kernel Flasher](https://github.com/fatalcoder524/KernelFlasher/releases).
