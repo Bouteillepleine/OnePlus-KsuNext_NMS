@@ -609,10 +609,18 @@ jobs:
               n=$((n+1))
               if [ "$n" -ge 3 ]; then
                 echo "::error::apt-get $1 failed after $n attempts"
+                if [ "$1" = install ]; then
+                  echo "apt sources on this runner:"
+                  grep -rhsE '^(deb |URIs:|Suites:)' /etc/apt/sources.list /etc/apt/sources.list.d/ || true
+                fi
                 return 1
               fi
               echo "apt-get $1 failed or stalled, retry $n/3"
               sleep 15
+              # "update" can succeed and still leave no Ubuntu packages listed, so refresh before retrying an install.
+              if [ "$1" = install ]; then
+                timeout 300 sudo DEBIAN_FRONTEND=noninteractive apt-get $APT_OPTS update -qq || true
+              fi
             done
           }
           # The runner image ships third-party apt sources (Chrome, Microsoft)
