@@ -1320,7 +1320,6 @@ jobs:
           EOF
           
           stock_rows=()
-          stock_note_rel=""
           while IFS= read -r full_key; do
             [ -z "$full_key" ] && continue
             stock_rel="-"
@@ -1388,8 +1387,7 @@ jobs:
             fi
             if [ "$stock_rel" != "-" ]; then
               banner="$stock_rel"
-              stock_rows+=("$model $full_kv")
-              stock_note_rel="$stock_rel"
+              stock_rows+=("$stock_rel|$kernel_ver|$model|$covers")
             fi
             printf "| %s | %-16s | \`%s\` | %-48s |\n" \
               "$model_link" "$kernel_ver" "$banner" "$features_str" >> release_notes.md
@@ -1407,10 +1405,7 @@ jobs:
 
           </details>
           EOF
-          if [ ${#stock_rows[@]} -gt 0 ]; then
-            printf '\n> [!NOTE]\n> **%s** show as stock `%s` in `uname -r` and `/proc/version` to preserve Play Integrity. The kernel itself is still the version in the file name.\n' \
-              "$(printf '%s, ' "${stock_rows[@]}" | sed 's/, $//')" "$stock_note_rel" >> release_notes.md
-          fi
+          python3 .github/scripts/firmware_note.py "${stock_rows[@]}" >> release_notes.md
           cat nomount_section.md >> release_notes.md
           [ ! -f features_section.md ] || cat features_section.md >> release_notes.md
           cat << EOF >> release_notes.md
