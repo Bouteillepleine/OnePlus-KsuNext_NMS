@@ -3517,8 +3517,9 @@ runs:
         fi
         
         if [ -f "$COMMON_KERNEL_FOLDER/build.log" ]; then
+          # -Woverride-module is clang retargeting Rust output (6.12.58 tree), not a code warning.
           WARNINGS_COUNT="$(grep -iE '\bwarning:' "$COMMON_KERNEL_FOLDER/build.log" 2>/dev/null \
-            | grep -cvE '(Kconfig|defconfig):[0-9]+:warning:' || true)"
+            | grep -cvE '(Kconfig|defconfig):[0-9]+:warning:|\[-Woverride-module\]' || true)"
           [ -n "$WARNINGS_COUNT" ] || WARNINGS_COUNT="0"
         else
           WARNINGS_COUNT="0"
