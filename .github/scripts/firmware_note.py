@@ -28,9 +28,6 @@ for rel in sorted({r[0] for r in rows}):
     for _, kernel, model, covers in (r for r in rows if r[0] == rel):
         names = [n.removeprefix("OnePlus ") for n in covers.split(", ")] if covers != "-" else [name(model)]
         zips.setdefault(model, (names, set()))[1].add(kernel)
-    print()
-    print("---")
-    print()
     print(f"## 🔁 {fw} firmware")
     print()
     print(f"`uname -r` still shows `{rel}`, so Play Integrity stays green.")
@@ -40,3 +37,4 @@ for rel in sorted({r[0] for r in rows}):
     for model, (names, kernels) in sorted(zips.items(), key=lambda z: (-len(z[1][0]), z[0])):
         ks = ", ".join(f"`{k}`" for k in sorted(kernels, key=ver))
         print(f"| OnePlus {', '.join(names)} | `AK3_{model}_…` | {ks} |")
+    print()

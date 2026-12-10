@@ -1546,7 +1546,7 @@ jobs:
           
           EOF
           
-          python3 .github/scripts/firmware_note.py "${stock_rows[@]}" >> release_notes.md
+          python3 .github/scripts/firmware_note.py "${stock_rows[@]}" > firmware_note.md
           cat << EOF >> release_notes.md
 
           ---
@@ -1554,6 +1554,10 @@ jobs:
           EOF
           if [ -s .github/release-changelog.md ]; then
             awk -v f=.github/release-changelog.md '!d && /^---$/ { print "## 📝 What changed"; print ""; while ((getline l < f) > 0) print l; print ""; d = 1 } { print }' release_notes.md > release_notes.tmp
+            mv release_notes.tmp release_notes.md
+          fi
+          if [ -s firmware_note.md ]; then
+            awk -v f=firmware_note.md '!d && /^---$/ { while ((getline l < f) > 0) print l; d = 1 } { print }' release_notes.md > release_notes.tmp
             mv release_notes.tmp release_notes.md
           fi
           echo "--- Final Release Notes ---"
