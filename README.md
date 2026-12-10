@@ -170,7 +170,7 @@ The builds cover OxygenOS and ColorOS 16 and 17.
 
 ### 6.12.69 firmware
 
-On `6.12.69` firmware you can also flash our `android16-6.12.81` or `android16-6.12.92` kernel: `uname -r` still shows `6.12.69-android16-6-g5fd39602326e-ab16372235-4k`, which keeps Play Integrity green. The OnePlus 15, 15T, 15R, Ace 6T, Pad 3 Pro and Pad 4 share `AK3_OP-SNAPDRAGON_…`; the Ace 6 Ultra uses `AK3_OP-ACE-6-ULTRA_…`.
+On `6.12.69` firmware you can also flash our `android16-6.12.81` or `android16-6.12.92` kernel: `uname -r` still shows `6.12.69-android16-6-g5fd39602326e-ab16372235-4k`, which keeps Play Integrity green. This covers the OnePlus 15, 15T, 15R, Ace 6T, Pad 3 Pro and Pad 4 (`AK3_OP-SNAPDRAGON_…`); the Ace 6 Ultra gets `android16-6.12.69` only.
 
 Each release's `00_DOWNLOADS.md` lists every ZIP with its SHA256.
 
