@@ -1,6 +1,7 @@
 import re, sys
 
-# Each argument: stock_release|kernel_version|zip model|covers ("-" if unset)
+# Each argument: uname banner|kernel_version|zip model|covers ("-" if unset).
+# A firmware is a banner that a newer kernel reports; every zip with that banner is listed.
 
 
 def name(model):
@@ -22,7 +23,7 @@ def ver(k):
 
 
 rows = [a.split("|") for a in sys.argv[1:]]
-for rel in sorted({r[0] for r in rows}):
+for rel in sorted({r[0] for r in rows if r[0].split("-")[0] != r[1].split("-")[-1]}):
     fw = rel.split("-")[0]
     zips = {}
     for _, kernel, model, covers in (r for r in rows if r[0] == rel):
@@ -30,7 +31,7 @@ for rel in sorted({r[0] for r in rows}):
         zips.setdefault(model, (names, set()))[1].add(kernel)
     print(f"## 🔁 {fw} firmware")
     print()
-    print(f"`uname -r` still shows `{rel}`, so Play Integrity stays green.")
+    print(f"Every kernel below shows `uname -r` as `{rel}`, so Play Integrity stays green.")
     print()
     print("| Devices | Zip | Kernels |")
     print("|---|---|---|")
