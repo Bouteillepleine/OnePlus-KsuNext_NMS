@@ -777,6 +777,8 @@ runs:
         # ktimestamp/kcompiler are excluded on purpose -- they only reach compile.h, one object.
         # The KSU sha is excluded too: it moves almost daily, and ccache already keys
         # each object on its own inputs, so a new commit only recompiles what it touched.
+        # susfs_ref arrives as the run's resolved commit; key it as auto so a pin bump keeps the cache.
+        if [[ "$FP_SUSFS" =~ ^[0-9a-f]{40}$ ]]; then FP_SUSFS=auto; fi
         cfg="$(jq -Sc 'del(.ktimestamp, .kcompiler, .stock_release)' <<<"$FP_CONFIG")"
         fp="$(printf '%s\0' \
           "$FP_OPT" "$FP_MLGO" "$FP_AFDO" "$FP_ADIOS" "$FP_BORE" "$FP_BORE_ON" \

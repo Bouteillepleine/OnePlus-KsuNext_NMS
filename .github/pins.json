@@ -1,0 +1,13 @@
+{
+  "ksu": {
+    "ref": "dev",
+    "sha": "b810f4c6e78bbde8fba7a5f5d2d9c609634092ab"
+  },
+  "susfs": {
+    "gki-android12-5.10": "b171b24ba026cd9e66f7f99b7ea4852d1bf9c916",
+    "gki-android13-5.15": "5ce1171a03e2a165515e119222ad8f22f6d3046b",
+    "gki-android14-6.1": "84b95fd9aa1e653a8a876ccfb7ef47cff4e47586",
+    "gki-android15-6.6": "d04eb3aea3afe4e56863b5e6d4cdc25eca935e3e",
+    "gki-android16-6.12": "13815a70fb2f25e01783d4dccf5aa031e9facdbc"
+  }
+}
