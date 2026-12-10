@@ -1,5 +1,5 @@
 - **New kernels:** 6.1.157 for the OnePlus 12, Ace 3 Pro, Ace 3V, Ace 5, Pad 2, Pad Go 2 and Pad Pro · 5.15.197 for the OnePlus Open and Ace 3 · 6.6.118 for the Nord 6 · 6.12.69 for the Ace 6 Ultra.
-- <mark>**OnePlus 15 family for 6.12.69 kernel:**</mark> the 15, 15T, 15R, Ace 6T, Pad 3 Pro and Pad 4 share one zip, `AK3_OP-SNAPDRAGON_…`, now with 6.12.92 too. Its 6.12.81 and 6.12.92 kernels are for 6.12.69 firmware and report that `uname`.
+- <mark>**OnePlus 15 family on 6.12.69 firmware:**</mark> the 15, 15T, 15R, Ace 6T, Pad 3 Pro and Pad 4 share one zip, `AK3_OP-SNAPDRAGON_…`. Flash 6.12.69, 6.12.81 or the new 6.12.92: all three show `uname -r` as 6.12.69, so Play Integrity stays green.
 - **13T, Ace 5 Pro, Ace 5 Ultra, Ace 6:** built from the AOSP 6.6.118 source.
 - **CVE fixes, 23 → 25:** the wacom HID use-after-free pair (CVE-2026-99490/99491) on every kernel, and CVE-2026-98260 now on 5.10 and 5.15 too.
 - **SUSFS v2.4.0** moved to the 2026-12-08 commit, which fixes a cred leak in KernelSU's su compat.
