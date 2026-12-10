@@ -1573,8 +1573,20 @@ jobs:
           ---
           <sub>Build: $(date -u '+%Y-%m-%d %H:%M UTC') · run \`${{ github.run_id }}\` · [workflow log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})</sub>
           EOF
-          if [ -s .github/release-changelog.md ]; then
-            awk -v f=.github/release-changelog.md '!d && /^---$/ { print "## 📝 What changed"; print ""; while ((getline l < f) > 0) print l; print ""; d = 1 } { print }' release_notes.md > release_notes.tmp
+          # A changelog the last release already showed is stale: leave it out rather than repeat old news.
+          changelog=.github/release-changelog.md
+          if [ -s "$changelog" ]; then
+            prev="$(gh release list --repo "${{ github.repository }}" --exclude-drafts --limit 30 --json tagName,publishedAt \
+              --jq '[.[] | select(.tagName | startswith("nm"))] | sort_by(.publishedAt) | last | .tagName // empty' 2>/dev/null || true)"
+            prev_body=""
+            [ -z "$prev" ] || prev_body="$(gh release view "$prev" --repo "${{ github.repository }}" --json body --jq .body 2>/dev/null | tr -d '\r' || true)"
+            if [ -n "$prev_body" ] && [[ "$prev_body" == *"$(tr -d '\r' < "$changelog")"* ]]; then
+              echo "::warning::$changelog is unchanged since $prev, so What changed is left out. Update it for this release."
+              changelog=""
+            fi
+          fi
+          if [ -s "$changelog" ]; then
+            awk -v f="$changelog" '!d && /^---$/ { print "## 📝 What changed"; print ""; while ((getline l < f) > 0) print l; print ""; d = 1 } { print }' release_notes.md > release_notes.tmp
             mv release_notes.tmp release_notes.md
           fi
           if [ -s firmware_note.md ]; then
