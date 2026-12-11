@@ -1156,6 +1156,22 @@ jobs:
 
       - name: 📝 Generate Device List and Final Release Notes
         id: generate-notes
+        env:
+          RN_KSU_TYPE: ${{ fromJSON(needs.set-op-model.outputs.ksu_options_normalized)[0].type }}
+          RN_KSU_REF: ${{ fromJSON(needs.set-op-model.outputs.ksu_options_normalized)[0].hash }}
+          RN_KSU_RESOLVED_HASH: ${{ needs.set-op-model.outputs.ksu_resolved_hash }}
+          RN_OPTIMIZE_LEVEL: ${{ inputs.optimize_level }}
+          RN_CLEAN_BUILD: ${{ inputs.clean_build }}
+          RN_ENABLE_BORE: ${{ inputs.enable_bore }}
+          RN_BORE_DEFAULT_ON: ${{ inputs.bore_default_on }}
+          RN_SUSFS_VERSION: ${{ needs.set-op-model.outputs.susfs_version }}
+          RN_PATCHES_REF: ${{ inputs.patches_ref || 'main' }}
+          RN_ENABLE_ADIOS: ${{ inputs.enable_adios }}
+          RN_DEBUG: ${{ inputs.debug }}
+          RN_BUILD_TIMESTAMP: ${{ inputs.build_timestamp }}
+          RN_OP_MODEL: ${{ inputs.op_model }}
+          RN_OP_TARGET_MODEL: ${{ inputs.op_target_model != '' && inputs.op_target_model || 'all' }}
+          RN_TOOLCHAIN_SYNC: ${{ (inputs.mirror_toolchains || inputs.make_release) && '✅' || '❌' }}
         run: |
           echo "=== Start building the release notes ==="
 
@@ -1178,12 +1194,12 @@ jobs:
             fi
           done
           
-          ksu_type="${{ fromJSON(needs.set-op-model.outputs.ksu_options_normalized)[0].type }}"
-          ksu_ref="${{ fromJSON(needs.set-op-model.outputs.ksu_options_normalized)[0].hash }}"
-          ksu_resolved_hash="${{ needs.set-op-model.outputs.ksu_resolved_hash }}"
+          ksu_type="${RN_KSU_TYPE}"
+          ksu_ref="${RN_KSU_REF}"
+          ksu_resolved_hash="${RN_KSU_RESOLVED_HASH}"
           
-          OPTIMIZE_LEVEL="${{ inputs.optimize_level }}"
-          CLEAN_BUILD="${{ inputs.clean_build }}"
+          OPTIMIZE_LEVEL="${RN_OPTIMIZE_LEVEL}"
+          CLEAN_BUILD="${RN_CLEAN_BUILD}"
           
           
           
@@ -1197,12 +1213,12 @@ jobs:
             MOD_GET="Download \`$MOD_ASSET\` from the [NoMount Suite release](${MOD_URL})."
           fi
 
-          if [ "${{ inputs.enable_bore }}" = "true" ]; then
-            if [ "${{ inputs.bore_default_on }}" = "true" ]; then BORE_STATE="compiled in and **active from boot**"; else BORE_STATE="compiled in but **dormant**, enable at \`/proc/sys/kernel/sched_bore\`"; fi
+          if [ "${RN_ENABLE_BORE}" = "true" ]; then
+            if [ "${RN_BORE_DEFAULT_ON}" = "true" ]; then BORE_STATE="compiled in and **active from boot**"; else BORE_STATE="compiled in but **dormant**, enable at \`/proc/sys/kernel/sched_bore\`"; fi
           else
             BORE_STATE="not built into this release"
           fi
-          SUSFS_VER='${{ needs.set-op-model.outputs.susfs_version }}'
+          SUSFS_VER="${RN_SUSFS_VERSION}"
           [[ "$SUSFS_VER" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || SUSFS_VER=""
           for z in downloaded-artifacts/AK3_*.zip; do
             [ -z "$SUSFS_VER" ] || break
@@ -1226,7 +1242,7 @@ jobs:
           | | Download | Where it's from | How to install |
           |---|---|---|---|
           | 1️⃣ **Kernel** | \`AK3_<device>_…zip\` (pick yours above) | built by this repo's CI | Kernel Flasher / KernelSU Next Manager |
-          | 2️⃣ **NoMount Suite** | \`$MOD_ASSET\` | the separate [NoMount project](${{ github.server_url }}/${MOD_REPO}/releases/latest) | KernelSU Next Manager → Modules → Install from storage |
+          | 2️⃣ **NoMount Suite** | \`$MOD_ASSET\` | the separate [NoMount project](${GITHUB_SERVER_URL}/${MOD_REPO}/releases/latest) | KernelSU Next Manager → Modules → Install from storage |
 
           > The kernel works on its own, but NoMount is **compiled in and dormant**. Without the **NoMount Suite module** it hides nothing.
 
@@ -1238,7 +1254,7 @@ jobs:
 
           Then: KernelSU Next Manager → **Modules → Install from storage** → select \`$MOD_ASSET\` → **reboot**.
 
-          > _This copy of the Suite is pinned to \`$MOD_VER\` and does not update itself. The [NoMount project's own release](${{ github.server_url }}/${MOD_REPO}/releases/latest) is always current, and once installed the Suite offers its own in-app update._
+          > _This copy of the Suite is pinned to \`$MOD_VER\` and does not update itself. The [NoMount project's own release](${GITHUB_SERVER_URL}/${MOD_REPO}/releases/latest) is always current, and once installed the Suite offers its own in-app update._
           > _One metamodule at a time: remove any existing metamodule and reboot before installing this one._
           EOF
 
@@ -1270,7 +1286,7 @@ jobs:
           fi
 
           CVE_TMP=$(mktemp -d)
-          if git clone -q --depth 1 --filter=blob:none --sparse -b "${{ inputs.patches_ref || 'main' }}" \
+          if git clone -q --depth 1 --filter=blob:none --sparse -b "${RN_PATCHES_REF}" \
                https://github.com/Bouteillepleine/kernel_patches.git "$CVE_TMP/kp" 2>/dev/null &&
              git -C "$CVE_TMP/kp" sparse-checkout set common/cve experimental >/dev/null 2>&1; then
             python3 .github/scripts/cve_table.py "$CVE_TMP/kp/common/cve" > "$CVE_TMP/table.md" || : > "$CVE_TMP/table.md"
@@ -1293,7 +1309,7 @@ jobs:
           fi
 
           ADIOS_VER=$(grep -m1 -ohE 'ADIOS_VERSION "[^"]+"' "$CVE_TMP"/kp/experimental/adios_ioscheduler_6.12.patch 2>/dev/null | cut -d'"' -f2 || true)
-          if [ "${{ inputs.enable_adios }}" = "true" ]; then
+          if [ "${RN_ENABLE_ADIOS}" = "true" ]; then
             ADIOS_STATE="**${ADIOS_VER:-built in}**, the default I/O scheduler on every kernel"
           else
             ADIOS_STATE="not built into this release"
@@ -1303,12 +1319,12 @@ jobs:
           else
             RK_STATE="❌"
           fi
-          if [ "${{ inputs.debug }}" = "true" ]; then
+          if [ "${RN_DEBUG}" = "true" ]; then
             DBG_STATE="✅ · \`debug_<device>.zip\` per device in the Assets (vmlinux, System.map, Module.symvers)"
           else
             DBG_STATE="❌"
           fi
-          RN_TS='${{ inputs.build_timestamp }}'
+          RN_TS="${RN_BUILD_TIMESTAMP}"
           if [ -z "$RN_TS" ]; then RN_TS="auto (build time)"; else RN_TS="\`$RN_TS\`"; fi
 
           cat << EOF >> features_section.md
@@ -1380,8 +1396,8 @@ jobs:
               [[ "$unicode" == "true" ]] && features+=("🔧 Unicode Fix")
               [[ "$ds" == "true" ]] && features+=("💻 Droidspaces")
               [[ "$ntsync" == "true" ]] && features+=("🔃 NTSync")
-              [ "${{ inputs.enable_bore }}" = "true" ] && features+=("🧠 BORE")
-              [ "${{ inputs.enable_adios }}" = "true" ] && features+=("💾 ADIOS")
+              [ "${RN_ENABLE_BORE}" = "true" ] && features+=("🧠 BORE")
+              [ "${RN_ENABLE_ADIOS}" = "true" ] && features+=("💾 ADIOS")
               
               total=${#features[@]}
               if [ $total -eq 0 ]; then
@@ -1465,13 +1481,13 @@ jobs:
           | **Optimization Level** | \`$OPTIMIZE_LEVEL\` |
           | **Clean Build** | $( [ "$CLEAN_BUILD" = "true" ] && echo "✅ Yes (no ccache)" || echo "❌ No (ccache enabled)" ) |
           | **Compiler** | Clang (version varies by device) |
-          | **Build target** | \`${{ inputs.op_model }}\` · model \`${{ inputs.op_target_model != '' && inputs.op_target_model || 'all' }}\` · ${#device_info[@]} devices |
+          | **Build target** | \`${RN_OP_MODEL}\` · model \`${RN_OP_TARGET_MODEL}\` · ${#device_info[@]} devices |
           | **Kernel timestamp** | $RN_TS |
-          | **Toolchain sync** | ${{ (inputs.mirror_toolchains || inputs.make_release) && '✅' || '❌' }} |
+          | **Toolchain sync** | ${RN_TOOLCHAIN_SYNC} |
           | **ADIOS I/O scheduler** | $ADIOS_STATE |
           | **BORE scheduler** | $BORE_STATE |
           | **Codegen** | AutoFDO + MLGO wherever the tree ships a profile and the toolchain carries the model |
-          | **CVE backports** | ${CVE_COUNT:-n/a} critical fixes from \`kernel_patches/common/cve\` @ \`${{ inputs.patches_ref || 'main' }}\` |
+          | **CVE backports** | ${CVE_COUNT:-n/a} critical fixes from \`kernel_patches/common/cve\` @ \`${RN_PATCHES_REF}\` |
           | **KMI check** | every device build compares its exported symbol CRCs with the stock GKI ABI, result in that build's summary |
           | **Hiding stack** | NoMount $NOMOUNT_VERSION${SUSFS_VER:+ + SUSFS $SUSFS_VER} |
           | **Re-Kernel module** | $RK_STATE |
@@ -1557,7 +1573,7 @@ jobs:
           
           ## 📜 Changelog
 
-          See the [Releases page](${{ github.server_url }}/${{ github.repository }}/releases) for the full history.
+          See the [Releases page](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases) for the full history.
           
           ---
           
@@ -1571,15 +1587,15 @@ jobs:
           cat << EOF >> release_notes.md
 
           ---
-          <sub>Build: $(date -u '+%Y-%m-%d %H:%M UTC') · run \`${{ github.run_id }}\` · [workflow log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})</sub>
+          <sub>Build: $(date -u '+%Y-%m-%d %H:%M UTC') · run \`${GITHUB_RUN_ID}\` · [workflow log](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})</sub>
           EOF
           # A changelog the last release already showed is stale: leave it out rather than repeat old news.
           changelog=.github/release-changelog.md
           if [ -s "$changelog" ]; then
-            prev="$(gh release list --repo "${{ github.repository }}" --exclude-drafts --limit 30 --json tagName,publishedAt \
+            prev="$(gh release list --repo "${GITHUB_REPOSITORY}" --exclude-drafts --limit 30 --json tagName,publishedAt \
               --jq '[.[] | select(.tagName | startswith("nm"))] | sort_by(.publishedAt) | last | .tagName // empty' 2>/dev/null || true)"
             prev_body=""
-            [ -z "$prev" ] || prev_body="$(gh release view "$prev" --repo "${{ github.repository }}" --json body --jq .body 2>/dev/null | tr -d '\r' || true)"
+            [ -z "$prev" ] || prev_body="$(gh release view "$prev" --repo "${GITHUB_REPOSITORY}" --json body --jq .body 2>/dev/null | tr -d '\r' || true)"
             if [ -n "$prev_body" ] && [[ "$prev_body" == *"$(tr -d '\r' < "$changelog")"* ]]; then
               echo "::warning::$changelog is unchanged since $prev, so What changed is left out. Update it for this release."
               changelog=""
