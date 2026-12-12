@@ -76,6 +76,16 @@ inputs:
     required: false
     type: string
     default: main
+  enable_vpnhide:
+    description: 'Patch the VPNHide in-tree backend (CONFIG_VPNHIDE) into this build. Off by default. A device config key "vpnhide": true turns it on for that device without ticking this. The kernel half is INERT without soranerai''s daemon + LSPosed app on the phone, and it adds a fixed /dev/vpnhide_ctrl node that stat(2) answers to any app -- so do not tick it for a build you are not testing with the userspace installed.'
+    required: false
+    type: boolean
+    default: false
+  vpnhide_ref:
+    description: 'soranerai/vpnhide_next_backend ref to patch the in-tree VPNHide backend from. It goes in AFTER SUSFS and touches net/ and kernel/bpf/syscall.c only, so it shares no file with the NoMount cloaks, SUSFS or BBRv3 and needs no re-anchoring. Only pins the revision -- it does not enable anything.'
+    required: false
+    type: string
+    default: main
   patches_ref:
     description: 'kernel_patches branch/ref to source the _ghost/_hook/_pathhide cloaks and the apply script from (default main; set a test branch to validate before merge)'
     required: false
@@ -1652,6 +1662,38 @@ runs:
         python3 "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/fix_ksu_app_profile_seccomp.py" "$KSU_FOLDER"
         echo "::endgroup::"
 
+    # VPNHide is sequenced LAST of the hiding stages, and that is free rather
+    # than lucky: its injector edits net/ and kernel/bpf/syscall.c and nothing
+    # else, while NoMount, the cloaks and SUSFS live in fs/, security/selinux/
+    # and kernel/core_hook.c. The intersection is empty, so there is no
+    # re-anchoring in either direction -- unlike SUSFS, which lands inside
+    # functions NoMount has already edited and needs susfs_patch_surgery.py.
+    #
+    # Injection is structural, not `patch`: inject_modern.py resolves each
+    # target function by name and requires its anchor exactly once inside that
+    # function's span, so there is no fuzz and no .rej. What it CANNOT tell us
+    # is whether it ran over this tree at all, or whether upstream has added a
+    # site nobody here has looked at -- assert_vpnhide_sites.py does that, and
+    # fails the build on a hook in an unlisted function.
+    - name: Apply VPNHide
+      if: ${{ env.OP_VPNHIDE == 'true' || inputs.enable_vpnhide == true || inputs.enable_vpnhide == 'true' }}
+      shell: bash
+      env:
+        VPNHIDE_REF: ${{ inputs.vpnhide_ref }}
+        ANDROID_VERSION: ${{ env.OP_ANDROID_VERSION }}
+        KERNEL_VER: ${{ env.OP_KERNEL_VERSION }}
+      run: |
+        set -euo pipefail
+        echo "::group::Apply VPNHide"
+        echo "VPNHIDE_ON=true" >> "$GITHUB_ENV"
+        bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_vpnhide.sh" apply
+        bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_vpnhide.sh" record-version
+        # Empty intersection is the claim, so prove it instead of repeating it.
+        if [ "${OP_NMS}" = true ]; then
+          bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" verify
+        fi
+        echo "::endgroup::"
+
     - name: Add BBG
       if: ${{ env.OP_BBG == 'true' }}
       shell: bash
@@ -3138,6 +3180,15 @@ runs:
         if [ "$OP_NMS" = true ]; then
           bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_nomount_stack.sh" assert-config
         fi
+
+        # Same trap as the SUSFS symbols above: every injected VPNHide site is
+        # inside #ifdef CONFIG_VPNHIDE, so an unmet dependency in
+        # security/vpnhide/Kconfig means olddefconfig drops the symbol and the
+        # kernel builds green while hiding nothing.
+        if [ "${VPNHIDE_ON:-false}" = true ]; then
+          KERNEL_CONFIG_FILE="$OUT/.config" \
+            bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_vpnhide.sh" assert-config
+        fi
         
         KCFLAGS="$KCFLAGS -Wno-error -pipe ${KCFLAGS_EXTRA}"
         KCPPFLAGS="$KCPPFLAGS -DCONFIG_OPTIMIZE_INLINING"
@@ -3678,6 +3729,9 @@ runs:
           if [ "${{ env.OP_NMS }}" = true ]; then
             echo "NoMount Version: ${NMVER:-unknown}"
           fi
+          if [ "${{ env.VPNHIDE_ON }}" = true ]; then
+            echo "VPNHide Version: ${VHVER:-unknown} (kernel half only; inert without the daemon + app)"
+          fi
           if [ "${{ env.SUSFS_ON }}" = true ]; then
             echo "SUSFS Version: ${SUSVER:-unknown}"
           fi
@@ -3723,6 +3777,7 @@ runs:
         SUM_HEAD="🎯 <b>${{ env.OP_MODEL }}</b> — ${{ steps.save_metadata.outputs.kernel_version }}"
         SUM_HEAD="${SUM_HEAD} · ⚡KernelSU Next ${KSUVER:-?}"
         if [ "${{ env.OP_NMS }}" = true ]; then SUM_HEAD="${SUM_HEAD} · NoMount ${NMVER:-?}"; fi
+        if [ "${{ env.VPNHIDE_ON }}" = true ]; then SUM_HEAD="${SUM_HEAD} · VPNHide ${VHVER:-?}"; fi
         if [ "${{ env.SUSFS_ON }}" = true ]; then SUM_HEAD="${SUM_HEAD} · SUSFS ${SUSVER:-?}"; fi
         SUM_HEAD="${SUM_HEAD} · ⏱ ${{ steps.collect_stats.outputs.build_time }}s"
         if [ "${{ steps.collect_stats.outputs.warnings_count }}" != "0" ]; then
@@ -3753,6 +3808,9 @@ runs:
           
           if [ "${{ env.OP_NMS }}" = true ]; then
             echo "| **NoMount Version** | ${NMVER:-unknown} |"
+          fi
+          if [ "${{ env.VPNHIDE_ON }}" = true ]; then
+            echo "| **VPNHide Version** | ${VHVER:-unknown} (kernel half only) |"
           fi
 
           if [ "${{ env.SUSFS_ON }}" = true ]; then

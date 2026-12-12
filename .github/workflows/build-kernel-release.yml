@@ -116,6 +116,16 @@ on:
         required: false
         type: string
         default: main
+      enable_vpnhide:
+        description: 'Patch the VPNHide in-tree backend into this build (off by default). Needs soranerai''s daemon + LSPosed app on the phone to hide anything, and adds a fixed /dev/vpnhide_ctrl node any app can stat. Refused on a release run -- set "vpnhide": true in the device configs instead, so the release notes can report it per device.'
+        required: false
+        type: boolean
+        default: false
+      vpnhide_ref:
+        description: 'soranerai/vpnhide_next_backend ref for the in-tree VPNHide backend. Pins the revision only; it does not enable anything.'
+        required: false
+        type: string
+        default: main
       patches_ref:
         description: 'kernel_patches branch/ref for the _ghost/_hook/_pathhide cloaks and the apply script (default main; set a test branch to validate before merge)'
         required: false
@@ -532,7 +542,8 @@ jobs:
             echo "| 🧠 BORE scheduler | ${{ inputs.enable_bore && '✅ requested' || '❌' }}${{ inputs.enable_bore && (inputs.bore_default_on && ' · active at boot' || ' · dormant, /proc/sys/kernel/sched_bore') || '' }}${{ inputs.enable_bore && ' · per-device result below' || '' }} |"
             echo "| ⚡ Codegen | AutoFDO + MLGO applied automatically wherever the tree ships a profile and the toolchain carries the model |"
             echo "| 🛡️ CVE backports | ${cve_counts:+$cve_counts · }critical fixes from \`kernel_patches/common/cve/<kmi>\` @ \`${{ inputs.patches_ref || 'main' }}\` · per-device result below |"
-            echo "| 🫥 Hiding stack | NoMount${{ steps.set-matrix.outputs.susfs_plan != 'off' && ' + SUSFS' || '' }} |"
+            echo "| 🫥 Hiding stack | NoMount${{ steps.set-matrix.outputs.susfs_plan != 'off' && ' + SUSFS' || '' }}${{ inputs.enable_vpnhide && ' + VPNHide' || '' }} |"
+            echo "| 🕵️ VPNHide | ${{ inputs.enable_vpnhide && '✅ requested · kernel half only, needs the daemon + app' || '❌ · per-device `vpnhide` key only' }} |"
             echo "| 🧊 Re-Kernel module | ${{ inputs.rekernel_module && '✅ · \`ReKernel_DEVICE_….zip\` per device' || '❌' }} |"
             echo "| 🐞 Debug artifacts | ${{ inputs.debug && '✅' || '❌' }} |"
             echo ""
@@ -548,6 +559,10 @@ jobs:
           
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "> **💡 Note:** Hashes are resolved at run time via API calls before builds start." >> $GITHUB_STEP_SUMMARY
+          if [ "${{ inputs.make_release }}" = true ] && [ "${{ inputs.enable_vpnhide }}" = true ]; then
+            echo "::error::enable_vpnhide is ticked on a release run. The per-device features table in the release notes is built from device config keys, so it would omit VPNHide from every device this build actually patched -- a release that under-reports what it ships. Set \"vpnhide\": true in the device configs you want it on, or untick make_release."
+            exit 1
+          fi
 
   mirror_toolchain:
     needs: set-op-model
@@ -764,6 +779,8 @@ jobs:
           susfs_ref: ${{ matrix.susfs_sha || inputs.susfs_ref }}
           nomount_ref: ${{ inputs.nomount_ref }}
           patches_ref: ${{ inputs.patches_ref }}
+          enable_vpnhide: ${{ inputs.enable_vpnhide }}
+          vpnhide_ref: ${{ inputs.vpnhide_ref }}
           spoof_config_gz: ${{ inputs.spoof_config_gz || 'config' }}
           clean: ${{ inputs.clean_build }}
           debug: ${{ inputs.debug }}
@@ -1376,7 +1393,7 @@ jobs:
             feature_flags=$(jq -r --arg MODEL "$model" --arg ORIG_MODEL "$possible_orig_model" '
               ([ .[] | select(.model == $ORIG_MODEL) ][0]) //
               ([ .[] | select(.model == $MODEL) ][0]) |
-              "\(.hmbird // false)\t\(.NMS // false)\t\(.bbr // false)\t\(.bbr3 // false)\t\(.bbg // false)\t\(.ttl // false)\t\(.ip_set // false)\t\(.unicode // false)\t\(.ds // false)\t\(.ntsync // false)\t\(.stock_release // "-")\t\(.covers // "-")\t\(.uname // "")"
+              "\(.hmbird // false)\t\(.NMS // false)\t\(.bbr // false)\t\(.bbr3 // false)\t\(.bbg // false)\t\(.ttl // false)\t\(.ip_set // false)\t\(.unicode // false)\t\(.ds // false)\t\(.ntsync // false)\t\(.vpnhide // false)\t\(.stock_release // "-")\t\(.covers // "-")\t\(.uname // "")"
             ' <<< "$JSON_BUILD_DATA")
             
             features=()
@@ -1385,10 +1402,12 @@ jobs:
               echo "Warning: No JSON entry found for model: $model" >&2
               features_str="N/A"
             else
-              IFS=$'\t' read -r hmbird nms bbr bbr3 bbg ttl ip_set unicode ds ntsync stock_rel covers op_uname <<< "$feature_flags"
+              IFS=$'\t' read -r hmbird nms bbr bbr3 bbg ttl ip_set unicode ds ntsync vpnhide stock_rel covers op_uname <<< "$feature_flags"
               
               [[ "$hmbird" == "true" ]] && features+=("🐦 HMBIRD")
               [[ "$nms" == "true" ]] && features+=("🫥 NoMount")
+              [[ "$vpnhide" == "true" ]] && features+=("🕵️ VPNHide")
+              [[ "$vpnhide" == "true" ]] && VPNHIDE_DEVICES=1
               { [[ "$bbr" == "true" ]] || [[ "$bbr3" == "true" ]]; } && features+=("🚀 BBR")
               [[ "$bbg" == "true" ]] && features+=("🛡️ BBG")
               [[ "$ttl" == "true" ]] && features+=("🌐 TTL")
@@ -1489,7 +1508,7 @@ jobs:
           | **Codegen** | AutoFDO + MLGO wherever the tree ships a profile and the toolchain carries the model |
           | **CVE backports** | ${CVE_COUNT:-n/a} critical fixes from \`kernel_patches/common/cve\` @ \`${RN_PATCHES_REF}\` |
           | **KMI check** | every device build compares its exported symbol CRCs with the stock GKI ABI, result in that build's summary |
-          | **Hiding stack** | NoMount $NOMOUNT_VERSION${SUSFS_VER:+ + SUSFS $SUSFS_VER} |
+          | **Hiding stack** | NoMount $NOMOUNT_VERSION${SUSFS_VER:+ + SUSFS $SUSFS_VER}${VPNHIDE_DEVICES:+ + VPNHide (per device)} |
           | **Re-Kernel module** | $RK_STATE |
           | **Debug artifacts** | $DBG_STATE |
           
