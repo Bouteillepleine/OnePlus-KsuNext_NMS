@@ -33,28 +33,28 @@ Based on [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/One
 
 | Feature | 5.10 | 5.15 | 6.1 | 6.6 | 6.12 |
 |---|:-:|:-:|:-:|:-:|:-:|
-| KernelSU Next root | ✅ | ✅ | ✅ | ✅ | ✅ |
-| NoMount Suite | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
-| SUSFS v2.4.0 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| VPNHide | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
-| Critical CVE fixes | 12 | 16 | 20 | 21 | 19 |
-| BORE CPU scheduler | ✅ | ✅ | ✅ | ✅ | ✅ |
-| ADIOS I/O scheduler | ✅ | ✅ | ✅ | ✅ | ✅ |
-| BBRv3 and ECN (TCP) | ✅ | ✅ | ✅ | ✅ | ✅ |
-| WireGuard | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [KernelSU Next root](https://github.com/KernelSU-Next/KernelSU-Next) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [NoMount Suite](https://github.com/Bouteillepleine/NoMount-Suite) | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
+| [SUSFS v2.4.0](https://gitlab.com/simonpunk/susfs4ksu) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [VPNHide](https://github.com/soranerai/vpnhide_next_backend) | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
+| [Critical CVE fixes](https://github.com/Bouteillepleine/kernel_patches) | 12 | 16 | 20 | 21 | 19 |
+| [BORE CPU scheduler](https://github.com/firelzrd/bore-scheduler) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [ADIOS I/O scheduler](https://github.com/firelzrd/adios) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [BBRv3 and ECN (TCP)](https://github.com/google/bbr) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [WireGuard](https://www.wireguard.com/) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | IP sets, IPv6 NAT, TTL target | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Unicode fix | ✅ | ✅ | ✅ | ✅ | ✅ |
 | KMI check vs stock | ✅ | ✅ | ✅ | ✅ | ✅ |
-| BBG LSM | ✅ | ✅ | ✅ | ✅ | ⚙️ |
+| [BBG LSM](https://github.com/vc-teahouse/Baseband-guard) | ✅ | ✅ | ✅ | ✅ | ⚙️ |
 | HMBIRD scheduler | – | – | – | ✅ | ☑️ |
-| AutoFDO | – | – | – | – | ✅ |
-| MLGO register allocation | – | – | ☑️ | ✅ | ✅ |
+| [AutoFDO](https://github.com/google/autofdo) | – | – | – | – | ✅ |
+| [MLGO register allocation](https://github.com/google/ml-compiler-opt) | – | – | ☑️ | ✅ | ✅ |
 | Oryon CPU tuning (`-mcpu=oryon-1`) | – | – | – | ☑️ | ☑️ |
-| NTSync | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
+| [NTSync](https://docs.kernel.org/userspace-api/ntsync.html) | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS/releases) | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | Extra optimisation patches | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | -O3 build | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
-| Re-Kernel module | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
+| [Re-Kernel module](https://github.com/Sakion-Team/Re-Kernel) | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 
 - AutoFDO: 6.12 builds, using the AOSP profile shipped in each kernel tree. Off on 6.6: it bootloops the OnePlus 13 ([BakaSu #55](https://github.com/Bouteillepleine/OnePlus-BakaSu_NMS/issues/55)).
 - MLGO: 6.6 and 6.12 builds, and 6.1 on Qualcomm. Qualcomm builds use [our Clang 19.1.2](https://github.com/Bouteillepleine/Clang), which has it built in. The AOSP clangs used for 5.10, 5.15 and MediaTek 6.1 ship without the model.
