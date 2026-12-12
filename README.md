@@ -50,7 +50,7 @@ Based on [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/One
 | MLGO register allocation | – | – | ☑️ | ✅ | ✅ |
 | Oryon CPU tuning (`-mcpu=oryon-1`) | – | – | – | ☑️ | ☑️ |
 | NTSync | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
-| Droidspaces | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
+| [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS/releases) | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | Extra optimisation patches | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | -O3 build | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | Re-Kernel module | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |

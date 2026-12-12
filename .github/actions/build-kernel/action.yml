@@ -2071,12 +2071,20 @@ runs:
         
         cat >> "$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig" <<EOF
         CONFIG_SYSVIPC=y
-        CONFIG_DEVTMPFS=y
-        CONFIG_PID_NS=y
         CONFIG_POSIX_MQUEUE=y
-        CONFIG_NETFILTER_XT_TARGET_REJECT=y
+        CONFIG_IPC_NS=y
+        CONFIG_PID_NS=y
+        CONFIG_DEVTMPFS=y
+        CONFIG_NETFILTER_XT_MATCH_ADDRTYPE=y
+        CONFIG_IP6_NF_NAT=y
+        CONFIG_IP6_NF_TARGET_MASQUERADE=y
+        CONFIG_MACVLAN=y
+        CONFIG_IP_NF_TARGET_REJECT=y
+        CONFIG_IP6_NF_TARGET_REJECT=y
         CONFIG_NETFILTER_XT_TARGET_LOG=y
         CONFIG_NETFILTER_XT_MATCH_RECENT=y
+        CONFIG_TMPFS_POSIX_ACL=y
+        CONFIG_TMPFS_XATTR=y
         EOF
         
         if [ "${{ env.OP_RUST_BUILD }}" = "true" ]; then
@@ -3270,6 +3278,25 @@ runs:
           echo "::error::KMI broken on ${OP_MODEL:-device}: $s. Stock vendor modules that import these symbols would not load."
           exit 1
         fi
+
+    - name: Droidspaces config check
+      if: ${{ always() && env.OP_DS == 'true' && steps.build_kernel_step.outcome == 'success' }}
+      shell: bash
+      run: |
+        # Kconfig drops an option whose dependencies are unmet without saying so.
+        cd "$COMMON_KERNEL_FOLDER"
+        missing=()
+        for o in SYSVIPC POSIX_MQUEUE IPC_NS PID_NS DEVTMPFS NETFILTER_XT_MATCH_ADDRTYPE IP6_NF_NAT \
+                 IP6_NF_TARGET_MASQUERADE MACVLAN IP_NF_TARGET_REJECT IP6_NF_TARGET_REJECT \
+                 NETFILTER_XT_TARGET_LOG NETFILTER_XT_MATCH_RECENT TMPFS_POSIX_ACL TMPFS_XATTR; do
+          grep -qx "CONFIG_$o=y" out/.config || missing+=("$o")
+        done
+        if [ ${#missing[@]} -eq 0 ]; then
+          echo "Droidspaces: all 15 options on"
+        else
+          echo "::warning::Droidspaces options not on for ${OP_MODEL:-device}: ${missing[*]}"
+        fi
+        echo "### 💻 Droidspaces (${OP_MODEL:-device}): ${missing[*]:-all 15 options on}" >> "$GITHUB_STEP_SUMMARY"
 
     - name: Summarize schedulers
       id: sched_summary
