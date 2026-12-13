@@ -213,9 +213,9 @@ jobs:
                       fi
                       
                       if [ "$OLD_OID" == "NONE" ]; then
-                        DIFF_LOG+="  - 🆕 Added: \\\`$fname\\\`\n"
+                        DIFF_LOG+="  - 🆕 Added: \`$fname\`\n"
                       elif [ "$OLD_OID" != "$foid" ]; then
-                        DIFF_LOG+="  - 📝 Modified: \\\`$fname\\\`\n"
+                        DIFF_LOG+="  - 📝 Modified: \`$fname\`\n"
                       fi
                     done <<< "$(echo "$FILES_JSON" | jq -r 'to_entries[] | "\(.key)|\(.value)"')"
                     
@@ -223,7 +223,7 @@ jobs:
                     if [ "$OLD_VAL" != "NONE" ]; then
                       while read -r old_fname; do
                         if ! echo "$FILES_JSON" | jq -e ".\"$old_fname\"" > /dev/null; then
-                          DIFF_LOG+="  - 🗑️ Deleted: \\\`$old_fname\\\`\n"
+                          DIFF_LOG+="  - 🗑️ Deleted: \`$old_fname\`\n"
                         fi
                       done <<< "$(echo "$OLD_VAL" | cut -d'|' -f2- | jq -r 'keys[]' 2>/dev/null)"
                     fi
@@ -359,6 +359,9 @@ jobs:
 
       - name: Manage Notification Issue
         if: steps.scanner.outputs.changes_found == 'true'
+        env:
+          LOG_CONTENT: ${{ steps.scanner.outputs.log_content }}
+          PIN_REPORT: ${{ steps.pins.outputs.pin_report }}
         run: |
           gh label create "notification" --color "BFD4F2" --repo ${{ github.repository }} --force || true
           DATE_TITLE="Kernel Updates - $(date +'%Y-%m-%d')"
@@ -372,10 +375,10 @@ jobs:
           fi
           
           if [ -z "$ISSUE_NUMBER" ]; then
-            BODY=$(printf "Hi $TARGET,\n\nTracker for today.\n\n${{ steps.scanner.outputs.log_content }}\n${{ steps.pins.outputs.pin_report }}\n\n---\n🔗 [View Action Summary]($RUN_URL)")
+            BODY=$(printf 'Hi %s,\n\nTracker for today.\n\n%s\n%s\n\n---\n🔗 [View Action Summary](%s)' "$TARGET" "$LOG_CONTENT" "$PIN_REPORT" "$RUN_URL")
             gh issue create --repo ${{ github.repository }} --title "$DATE_TITLE" --body "$BODY" --label "notification"
           else
-            BODY=$(printf "### 🔄 New Activity Detected ($(date -u +'%H:%M') UTC)\n\n${{ steps.scanner.outputs.log_content }}\n${{ steps.pins.outputs.pin_report }}\n\n---\n🔗 [View Action Summary]($RUN_URL)")
+            BODY=$(printf '### 🔄 New Activity Detected (%s UTC)\n\n%s\n%s\n\n---\n🔗 [View Action Summary](%s)' "$(date -u +'%H:%M')" "$LOG_CONTENT" "$PIN_REPORT" "$RUN_URL")
             gh issue comment $ISSUE_NUMBER --repo ${{ github.repository }} --body "$BODY"
           fi
 
