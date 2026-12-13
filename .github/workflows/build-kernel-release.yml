@@ -122,10 +122,10 @@ on:
         type: boolean
         default: false
       vpnhide_ref:
-        description: 'soranerai/vpnhide_next_backend ref for the in-tree VPNHide backend. Pins the revision only; it does not enable anything.'
+        description: 'soranerai/vpnhide_next_backend ref for the in-tree VPNHide backend. pinned = the commit in .github/pins.json (default, so a rebuild patches in the same revision), or any branch, tag or 40-char sha. Pins the revision only; it does not enable anything.'
         required: false
         type: string
-        default: main
+        default: pinned
       patches_ref:
         description: 'kernel_patches branch/ref for the _ghost/_hook/_pathhide cloaks and the apply script (default main; set a test branch to validate before merge)'
         required: false
@@ -150,6 +150,7 @@ jobs:
       nomount_version: ${{ steps.set-matrix.outputs.nomount_version }}
       susfs_version: ${{ steps.set-matrix.outputs.susfs_version }}
       susfs_plan: ${{ steps.set-matrix.outputs.susfs_plan }}
+      vpnhide_sha: ${{ steps.set-matrix.outputs.vpnhide_sha }}
     env:
       GH_TOKEN: ${{ github.token }}
       GH_HTTP_TIMEOUT: 600
@@ -181,6 +182,17 @@ jobs:
             ksu_options_normalized="$(jq -c --arg r "$(jq -r '.ksu.ref' .github/pins.json)" '.[0].hash = $r' <<<"$ksu_options_normalized")"
           fi
           echo "ksu_pin_sha=$ksu_pin_sha" >> "$GITHUB_OUTPUT"
+
+          # VPNHide is pinned the same way as the root manager and SUSFS, so a
+          # rebuild of a tag patches in the same backend revision. Resolved here,
+          # once, before the matrix fans out -- not per device.
+          vpnhide_ref_in='${{ inputs.vpnhide_ref }}'
+          vpnhide_sha=""
+          if [ "$vpnhide_ref_in" = pinned ]; then
+            vpnhide_sha="$(jq -r '.vpnhide.sha // empty' .github/pins.json)"
+            [[ "$vpnhide_sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::.github/pins.json vpnhide.sha is not a commit sha"; exit 1; }
+          fi
+          echo "vpnhide_sha=$vpnhide_sha" >> "$GITHUB_OUTPUT"
           echo "ksu_options_normalized=$ksu_options_normalized" >> $GITHUB_OUTPUT
           
           echo "[" > matrix.json
@@ -780,7 +792,7 @@ jobs:
           nomount_ref: ${{ inputs.nomount_ref }}
           patches_ref: ${{ inputs.patches_ref }}
           enable_vpnhide: ${{ inputs.enable_vpnhide }}
-          vpnhide_ref: ${{ inputs.vpnhide_ref }}
+          vpnhide_ref: ${{ needs.set-op-model.outputs.vpnhide_sha || inputs.vpnhide_ref }}
           spoof_config_gz: ${{ inputs.spoof_config_gz || 'config' }}
           clean: ${{ inputs.clean_build }}
           debug: ${{ inputs.debug }}

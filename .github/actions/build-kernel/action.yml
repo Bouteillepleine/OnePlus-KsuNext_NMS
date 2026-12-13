@@ -82,7 +82,7 @@ inputs:
     type: boolean
     default: false
   vpnhide_ref:
-    description: 'soranerai/vpnhide_next_backend ref to patch the in-tree VPNHide backend from. It goes in AFTER SUSFS and touches net/ and kernel/bpf/syscall.c only, so it shares no file with the NoMount cloaks, SUSFS or BBRv3 and needs no re-anchoring. Only pins the revision -- it does not enable anything.'
+    description: 'soranerai/vpnhide_next_backend ref to patch the in-tree VPNHide backend from. It goes in AFTER SUSFS and touches net/ and kernel/bpf/syscall.c only, so it shares no file with the NoMount cloaks, SUSFS or BBRv3 and needs no re-anchoring. The workflow resolves `pinned` to the commit in .github/pins.json before any job starts and passes the sha, so a rebuild patches in the same backend revision. Only pins the revision -- it does not enable anything.'
     required: false
     type: string
     default: main
