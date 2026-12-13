@@ -1,6 +1,7 @@
 - **New devices:** OnePlus 11R (5.10.246), 15R (6.12.58), Nord CE4 (5.15.197), Nord CE5 (6.1.172), Nord CE6 (6.1.157), Pad Pro (6.1.141), Turbo 6 (6.6.118) and Turbo 6V (6.1.157).
 - <mark>**VPNHide, new and opt-in:**</mark> hides a VPN from selected apps by filtering the kernel's own answers per UID. Off on every device. It needs [VPNHide Next](https://github.com/soranerai/vpnhide_next)'s daemon and LSPosed app to hide anything, and adds a fixed `/dev/vpnhide_ctrl` node, so flashing it without the userspace leaves you more detectable, not less.
 - **Pinned sources:** `.github/pins.json` pins the root manager (KernelSU Next `dev` @ `8d5f83e6`), the VPNHide backend (`6022782`) and the per-KMI SUSFS commits, all v2.4.0 · rebuilding a tag now uses the same sources.
+- **SUSFS v2.4.0** moved to the 2026-12-13 commit (KernelSU sync, symbol list update) on every kernel.
 - **CVE-2026-63808** (exfat) now applies on 5.10 and 6.1 as well, through a second variant · still 25 unique fixes, per-kernel counts unchanged.
 - **KernelSU Next** moved to `8d5f83e6` (android17-6.18 LKM build) · SUSFS fix patches re-synced, allowlist fix and refreshed file hashes.
 - **5.10 GKI:** oplus binder descriptor KABI hooks.
