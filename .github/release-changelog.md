@@ -1,7 +1,6 @@
-- **New kernels:** 6.1.157 for the OnePlus 12, Ace 3 Pro, Ace 3V, Ace 5, Pad 2, Pad Go 2 and Pad Pro · 5.15.197 for the OnePlus Open and Ace 3 · 6.6.118 for the Nord 6 · 6.12.69 for the Ace 6 Ultra.
-- <mark>**OnePlus 15 family on 6.12.69 firmware:**</mark> the 15, 15T, 15R, Ace 6T, Pad 3 Pro and Pad 4 share one zip, `AK3_OP-SNAPDRAGON_…`. Flash 6.12.69, 6.12.81 or the new 6.12.92: all three show `uname -r` as 6.12.69, so Play Integrity stays green.
-- **13T, Ace 5 Pro, Ace 5 Ultra, Ace 6:** built from the AOSP 6.6.118 source.
-- **CVE fixes, 23 → 25:** the wacom HID use-after-free pair (CVE-2026-99490/99491) on every kernel, and CVE-2026-98260 now on 5.10 and 5.15 too.
-- **SUSFS v2.4.0** moved to the 2026-12-08 commit, which fixes a cred leak in KernelSU's su compat.
-- **NoMount 1.36.12:** O_DIRECT and direct reads, directory stat and ioctls on injected files now behave as stock. NoMount Suite v1.3.221 is attached.
-- **KernelSU Next** 33757 → 33760.
+- **New devices:** OnePlus 11R (5.10.246), 15R (6.12.58), Nord CE4 (5.15.197), Nord CE5 (6.1.172), Nord CE6 (6.1.157), Pad Pro (6.1.141), Turbo 6 (6.6.118) and Turbo 6V (6.1.157).
+- <mark>**VPNHide, new and opt-in:**</mark> hides a VPN from selected apps by filtering the kernel's own answers per UID. Off on every device. It needs [VPNHide Next](https://github.com/soranerai/vpnhide_next)'s daemon and LSPosed app to hide anything, and adds a fixed `/dev/vpnhide_ctrl` node, so flashing it without the userspace leaves you more detectable, not less.
+- **Pinned sources:** `.github/pins.json` pins the root manager (KernelSU Next `dev` @ `233dc619`) and the per-KMI SUSFS commits, all v2.4.0 · rebuilding a tag now uses the same sources.
+- **CVE-2026-63808** (exfat) now applies on 5.10 and 6.1 as well, through a second variant · still 25 unique fixes, per-kernel counts unchanged.
+- **KernelSU Next:** SUSFS fix patches re-synced to KSUN `233dc619` — allowlist fix and refreshed file hashes.
+- **5.10 GKI:** oplus binder descriptor KABI hooks.
