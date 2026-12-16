@@ -2104,6 +2104,11 @@ runs:
             ;;
         esac
         
+        if [ "$KERNEL_VER" = 6.12 ]; then
+          echo "Keeping stock anon dev numbering"
+          patch -p1 --forward < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/droidspaces/fix_anon_dev_order_a16-6.12.patch"
+        fi
+        
         echo "Patch to fix kernel panic caused by oplus_bsp_midas"
         if [ "$KERNEL_VER" = 6.18 ]; then
           patch -p1 --forward < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/droidspaces/0001-Return-ghost-task-if-task-is-null-and-is-requested-b-6.18.patch"
