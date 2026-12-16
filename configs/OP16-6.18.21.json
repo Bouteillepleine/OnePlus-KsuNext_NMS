@@ -30,7 +30,7 @@
   "ttl": true,
   "ip_set": true,
   "unicode": true,
-  "ntsync": false,
+  "ntsync": true,
   "blacklist_modules": "",
   "uname": "5-g5489049a8442-ab16881216-4k",
   "ktimestamp": "Mon Nov  9 22:27:53 UTC 2026",

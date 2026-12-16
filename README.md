@@ -50,8 +50,8 @@ Based on [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/One
 | [AutoFDO](https://github.com/google/autofdo) | – | – | – | – | ✅ |
 | [MLGO register allocation](https://github.com/google/ml-compiler-opt) | – | – | ☑️ | ✅ | ✅ |
 | Oryon CPU tuning (`-mcpu=oryon-1`) | – | – | – | ☑️ | ☑️ |
-| [NTSync](https://docs.kernel.org/userspace-api/ntsync.html) | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
-| [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS/releases) | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
+| [NTSync](https://docs.kernel.org/userspace-api/ntsync.html) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS/releases) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Extra optimisation patches | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | -O3 build | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | [Re-Kernel module](https://github.com/Sakion-Team/Re-Kernel) | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
@@ -59,6 +59,8 @@ Based on [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/One
 - AutoFDO: 6.12 builds, using the AOSP profile shipped in each kernel tree. Off on 6.6: it bootloops the OnePlus 13 ([BakaSu #55](https://github.com/Bouteillepleine/OnePlus-BakaSu_NMS/issues/55)).
 - MLGO: 6.6 and 6.12 builds, and 6.1 on Qualcomm. Qualcomm builds use [our Clang 19.1.2](https://github.com/Bouteillepleine/Clang), which has it built in. The AOSP clangs used for 5.10, 5.15 and MediaTek 6.1 ship without the model.
 - Oryon tuning: SM8750, SM8850 and SM8845 builds are compiled for the Snapdragon Oryon cores.
+- NTSync: `/dev/ntsync` is a node stock kernels lack, and any app can `stat` it. It has a fixed number, so no other device moves. Turn it off with `"ntsync": false` in a device config.
+- Droidspaces: keeps stock device numbering, and `/proc/config.gz` reports the device's stock config. Turn it off with `"ds": false` in a device config.
 - VPNHide: opt-in, off on every device. Hides a VPN from selected apps by filtering the kernel's own answers per UID (`/proc/net/route`, the rtnetlink link and address dumps, `getsockname`, `IP_PKTINFO`, the tc and fib_rule queries), patched in from [soranerai/vpnhide_next_backend](https://github.com/soranerai/vpnhide_next_backend) after SUSFS. **The kernel half hides nothing on its own**: it needs [VPNHide Next](https://github.com/soranerai/vpnhide_next)'s userspace daemon and LSPosed app, and it adds a fixed `/dev/vpnhide_ctrl` node any app can `stat`, so flashing it without the userspace leaves you more detectable, not less. Turn it on with `enable_vpnhide` in the workflow or `"vpnhide": true` in a device config.
 - KMI check: each build compares its exported symbol CRCs with the stock kernel's GKI ABI, so a change that would stop vendor modules from loading shows up in the build summary.
 - HMBIRD: patched in on 6.6. On 6.12 the stock sched_ext version is kept on devices that ship it.
@@ -147,8 +149,6 @@ log lists the result per CVE.
 |---|---|
 | NoMount Suite | install the `00_` module, see [NoMount Suite](#nomount-suite-optional) |
 | BBG LSM on 6.12 | `bbg` in the device config |
-| NTSync, Win32-style sync primitives | `ntsync` in the device config |
-| Droidspaces, SYSVIPC without breaking the KMI | `ds` in the device config |
 | Extra optimisation patches | `opt` in the device config |
 | -O3 instead of -O2 | `optimize_level` input |
 | Re-Kernel module, wakes frozen apps for NoActive, Freezeit and similar | `rekernel_module` input |

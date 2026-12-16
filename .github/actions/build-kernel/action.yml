@@ -1834,7 +1834,7 @@ runs:
         set -euo pipefail
         echo "::group::Apply NTSync patch"
         cd "$COMMON_KERNEL_FOLDER"
-        NTSYNC_FOLDER="$KERNEL_PATCHES_FOLDER/common/ntsync"
+        NTSYNC_FOLDER="$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/ntsync"
         GKI_KEY="${ANDROID_VER}-${KERNEL_VER}"
         BRANCH_SUFFIX=$(basename "$OP_BRANCH")
         
@@ -2108,6 +2108,7 @@ runs:
         case "$KERNEL_VER" in
           5.10|5.15|6.1|6.6) patch -p1 --forward < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/droidspaces/fix_anon_dev_order_$KERNEL_VER.patch" ;;
           6.12) patch -p1 --forward < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/droidspaces/fix_anon_dev_order_a16-6.12.patch" ;;
+          6.18) patch -p1 --forward < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/droidspaces/fix_anon_dev_order_a17-6.18.patch" ;;
         esac
         # Only what Droidspaces adds moves: a filesystem stock already has keeps its number
         defcfg="$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig"
