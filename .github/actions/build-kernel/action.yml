@@ -2104,9 +2104,20 @@ runs:
             ;;
         esac
         
-        if [ "$KERNEL_VER" = 6.12 ]; then
-          echo "Keeping stock anon dev numbering"
-          patch -p1 --forward < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/droidspaces/fix_anon_dev_order_a16-6.12.patch"
+        echo "Keeping stock anon dev numbering"
+        case "$KERNEL_VER" in
+          5.10|5.15|6.1|6.6) patch -p1 --forward < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/droidspaces/fix_anon_dev_order_$KERNEL_VER.patch" ;;
+          6.12) patch -p1 --forward < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/droidspaces/fix_anon_dev_order_a16-6.12.patch" ;;
+        esac
+        # Only what Droidspaces adds moves: a filesystem stock already has keeps its number
+        defcfg="$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig"
+        if grep -qx 'CONFIG_POSIX_MQUEUE=y' "$defcfg"; then
+          sed -i 's/FS_USERNS_MOUNT | FS_ANON_DEV_HIGH,/FS_USERNS_MOUNT,/' ipc/mqueue.c
+          echo "mqueue is stock here, its number stays"
+        fi
+        if grep -qx 'CONFIG_DEVTMPFS=y' "$defcfg"; then
+          sed -i '/^\t\.fs_flags = FS_ANON_DEV_HIGH,$/d' drivers/base/devtmpfs.c
+          echo "devtmpfs is stock here, its number stays"
         fi
         
         echo "Patch to fix kernel panic caused by oplus_bsp_midas"
