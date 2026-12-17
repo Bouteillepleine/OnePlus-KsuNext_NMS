@@ -920,8 +920,8 @@ runs:
             git -C "$SUSFS_DIR" remote add origin "$SUSFS_URL"
             attempt=1
             until git -C "$SUSFS_DIR" fetch --depth 1 origin "$SUSFS_REF"; do
-              [ "$attempt" -lt 3 ] || { echo "::error::could not fetch susfs4ksu@$SUSFS_REF"; exit 1; }
-              sleep $((attempt++ * 5))
+              [ "$attempt" -lt 5 ] || { echo "::error::could not fetch susfs4ksu@$SUSFS_REF"; exit 1; }
+              sleep $((attempt++ * 15))
             done
             git -C "$SUSFS_DIR" checkout -q FETCH_HEAD
           else
