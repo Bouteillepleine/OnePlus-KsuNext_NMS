@@ -961,7 +961,7 @@ runs:
         # app a four-symbol diff against the device it claims to be, so the two travel
         # together: ds on means the spoof is on, whatever the input asked for.
         if [ "${OP_DS:-false}" = "true" ] && [ "$want" != "true" ]; then
-          echo "::notice title=config.gz spoof::forced on because Droidspaces is enabled for $OP_MODEL"
+          echo "config.gz spoof forced on because Droidspaces is enabled"
           want=true
         fi
         echo "STOCK_CONFIG_WANT=$want" >> "$GITHUB_ENV"
