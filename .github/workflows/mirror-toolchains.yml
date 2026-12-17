@@ -11,8 +11,7 @@ jobs:
   prepare-release:
     runs-on: ubuntu-24.04
     steps:
-      # No checkout: the cache release is a draft, so there is no git tag to create.
-      - name: Ensure Single Draft Release
+      - name: Ensure Single Prerelease
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
@@ -22,22 +21,20 @@ jobs:
           TARGET_REPO="${{ github.repository }}"
           TAG_NAME="toolchain-cache"
 
-          # Kept as a DRAFT so the toolchain cache never shows up on the Releases
-          # page and never creates a git tag. Drafts (and their assets) are only
-          # reachable through the authenticated API, which is exactly how
-          # kernel-source-sync and the cache actions already fetch them.
+          # Published as a prerelease so forks can fall back to it; a prerelease is never "latest".
           if gh release view "$TAG_NAME" --repo "$TARGET_REPO" >/dev/null 2>&1; then
-            if [ "$(gh release view "$TAG_NAME" --repo "$TARGET_REPO" --json isDraft -q .isDraft)" = "true" ]; then
-              echo "Draft release '$TAG_NAME' already exists."
+            state="$(gh release view "$TAG_NAME" --repo "$TARGET_REPO" --json isDraft,isPrerelease -q '"\(.isDraft) \(.isPrerelease)"')"
+            if [ "$state" = "false true" ]; then
+              echo "Prerelease '$TAG_NAME' already exists."
             else
-              echo "Release '$TAG_NAME' is published - converting it to a draft..."
-              gh release edit "$TAG_NAME" --draft=true --repo "$TARGET_REPO"
-              echo "::notice::'$TAG_NAME' is now a draft and off the Releases page. Its old git tag still exists; drop it with: git push origin :refs/tags/$TAG_NAME"
+              echo "Release '$TAG_NAME' is ($state) - publishing it as a prerelease..."
+              gh release edit "$TAG_NAME" --draft=false --prerelease --latest=false --repo "$TARGET_REPO"
             fi
           else
-            echo "Release not found. Creating draft..."
+            echo "Release not found. Creating prerelease..."
             gh release create "$TAG_NAME" \
-              --draft \
+              --prerelease \
+              --latest=false \
               --title "Toolchains Mirror Cache" \
               --notes "Deduplicated Toolchains for Kernel Build" \
               --repo "$TARGET_REPO"

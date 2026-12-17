@@ -83,12 +83,10 @@ runs:
             "--header='Connection: keep-alive' "
         )
         
-        # --- private-repo toolchain-cache access -----------------------------
-        # This repo is private and the cache release is a DRAFT (so it stays off
-        # the Releases page), so github.com/<repo>/releases/download/<tag>/<f>
-        # 404s AND /releases/tags/<tag> does not resolve drafts at all. List the
-        # releases (drafts are included for a push-access token), match on
-        # tag_name, then page that release's assets. Each asset is later fetched
+        # --- toolchain-cache access ------------------------------------------
+        # The cache is a published prerelease so forks can read it; older repos may
+        # still hold it as a draft, which /releases/tags/<tag> does not resolve. List
+        # the releases, match on tag_name, then page that release's assets. Each asset is later fetched
         # through the REST asset endpoint, which 302s to a short-lived signed URL
         # needing no auth.
         GH_TOKEN = os.environ.get("GITHUB_TOKEN", "")
@@ -134,12 +132,12 @@ runs:
                 time.sleep(_sleep)
                 _delay = min(_delay * 2, 30.0)
 
-        try:
+        def _index_cache(repo):
             _rel_id = None
             for _page in range(1, 11):
                 _r = _api_get(
-                    f"https://api.github.com/repos/{TARGET_REPO}/releases",
-                    _HDRS, {"per_page": 100, "page": _page}, "listing releases",
+                    f"https://api.github.com/repos/{repo}/releases",
+                    _HDRS, {"per_page": 100, "page": _page}, f"listing releases of {repo}",
                 )
                 _batch = _r.json()
                 if not _batch:
@@ -148,19 +146,32 @@ runs:
                 if _rel_id or len(_batch) < 100:
                     break
             if _rel_id is None:
-                print(f"::warning::No '{_CACHE_TAG}' release found in {TARGET_REPO}")
-            else:
-                for _page in range(1, 21):
-                    _r = _api_get(
-                        f"https://api.github.com/repos/{TARGET_REPO}/releases/{_rel_id}/assets",
-                        _HDRS, {"per_page": 100, "page": _page}, "paging toolchain-cache assets",
-                    )
-                    _batch = _r.json()
-                    for _a in _batch:
-                        _asset_ids[_a["name"]] = _a["id"]
-                    if len(_batch) < 100:
-                        break
-                print(f"  [CACHE] toolchain-cache: {len(_asset_ids)} asset(s) indexed")
+                print(f"::warning::No '{_CACHE_TAG}' release found in {repo}")
+                return {}
+            _found = {}
+            for _page in range(1, 21):
+                _r = _api_get(
+                    f"https://api.github.com/repos/{repo}/releases/{_rel_id}/assets",
+                    _HDRS, {"per_page": 100, "page": _page}, f"paging {repo} toolchain-cache assets",
+                )
+                _batch = _r.json()
+                for _a in _batch:
+                    _found[_a["name"]] = (repo, _a["id"])
+                if len(_batch) < 100:
+                    break
+            print(f"  [CACHE] {repo} toolchain-cache: {len(_found)} asset(s) indexed")
+            return _found
+
+        # A fork has no cache of its own: fall back to its source repo's published one.
+        try:
+            _src = (_api_get(f"https://api.github.com/repos/{TARGET_REPO}", _HDRS, None, "reading repo").json().get("source") or {}).get("full_name")
+            if _src and _src != TARGET_REPO:
+                _asset_ids.update(_index_cache(_src))
+        except Exception as _e:
+            print(f"::warning::Source repo toolchain-cache unavailable: {_e}")
+
+        try:
+            _asset_ids.update(_index_cache(TARGET_REPO))
         except Exception as _e:
             if ALLOW_DIRECT_TOOLCHAIN:
                 print(f"::warning::Could not index toolchain-cache assets: {_e}")
@@ -171,11 +182,12 @@ runs:
                 raise SystemExit(1)
 
         def cache_url(filename):
-            aid = _asset_ids.get(filename)
-            if not aid:
+            hit = _asset_ids.get(filename)
+            if not hit:
                 return None
+            repo, aid = hit
             _r = _api_get(
-                f"https://api.github.com/repos/{TARGET_REPO}/releases/assets/{aid}",
+                f"https://api.github.com/repos/{repo}/releases/assets/{aid}",
                 {"Authorization": f"Bearer {GH_TOKEN}", "Accept": "application/octet-stream"},
                 None, f"resolving {filename}", allow_redirects=False,
             )
@@ -266,7 +278,15 @@ runs:
                         archive_path = os.path.join(shm_workspace, direct_file)
                         aria_cmd = f"aria2c -x16 -s16 -k1M -j16 --allow-overwrite=true --retry-wait=5 --max-tries=10 -d {shm_workspace} -o {direct_file} {aria_quiet_flags} {aria2_headers} '{url}'"
                         if DEBUG: print(f"  [DIRECT] Fetching: {url}")
-                        subprocess.run(aria_cmd, shell=True, check=True, capture_output=not DEBUG)
+                        try:
+                            subprocess.run(aria_cmd, shell=True, check=True, capture_output=not DEBUG)
+                        except subprocess.CalledProcessError:
+                            try:
+                                with requests.get(url, stream=True, timeout=30) as _p:
+                                    print(f"::warning::{name}: upstream answered HTTP {_p.status_code} for {url}")
+                            except requests.RequestException as _err:
+                                print(f"::warning::{name}: upstream unreachable ({type(_err).__name__}) for {url}")
+                            raise
                         extract_cmd = f"tar -I 'pigz -p {NPROC} -b 256' -x --record-size=1M -f {archive_path} -C {path} {strip}"
                         subprocess.run(extract_cmd, shell=True, check=True)
                     
