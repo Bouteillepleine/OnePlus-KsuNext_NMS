@@ -6,6 +6,7 @@ ROOT = E("RN_ROOT_NAME", "KernelSU")
 BASE = "%s/%s" % (E("GITHUB_SERVER_URL", "https://github.com"), E("GITHUB_REPOSITORY"))
 DL = "%s/releases/download/%s" % (BASE, E("NEW_TAG"))
 KF = "https://github.com/fatalcoder524/KernelFlasher/releases"
+KMI = (os.environ.get("RN_KMI") or "").lower() == "true"
 
 ICONS = [("susfs", "🧷 SUSFS"), ("nms", "🫥 NoMount"), ("vpnhide", "🕵️ VPNHide"), ("hmbird", "🐦 HMBIRD"),
          ("bbr", "🚀 BBR"), ("bbg", "🛡️ BBG"), ("ttl", "🌐 TTL"), ("ip_set", "🧱 IP_SET & IPv6 NAT"),
@@ -134,22 +135,32 @@ def notes():
     note = subprocess.run([sys.executable, ".github/scripts/firmware_note.py"] + fw, capture_output=True, text=True).stdout.strip()
     readme_zh = "%s/blob/%s/README_zh.md" % (BASE, E("GITHUB_REF_NAME", "master")) if os.path.exists("README_zh.md") else BASE + "#readme"
 
+    UNAME = "%s/blob/%s/docs/uname.md" % (BASE, E("GITHUB_REF_NAME", "master"))
     out = ["# " + E("RELEASE_TITLE"), ""]
-    out += ["OnePlus kernels for OxygenOS and ColorOS 16 and 17: %s root, %sBORE and ADIOS, BBRv3%s. "
+    out += ["%s: %s root, %sBORE and ADIOS, BBRv3%s. "
             "NoMount is built in and stays off until you install its module." %
-            (ROOT, "SUSFS, " if susfs else "", " and %s critical CVE fixes" % cves if cves else ""), ""]
+            ("One kernel per KMI for OnePlus phones and tablets on OxygenOS and ColorOS 16 and 17" if KMI else
+             "OnePlus kernels for OxygenOS and ColorOS 16 and 17",
+             ROOT, "SUSFS, " if susfs else "", " and %s critical CVE fixes" % cves if cves else ""), ""]
     out += ["> [!WARNING]", "> A custom kernel can break hardware key attestation (Google Wallet, Play Integrity STRONG, "
             "some banking apps). Back up your stock `boot.img`.", ""]
     out += ["| ⬇️ Download | 📲 Install |", "|---|---|",
+            ("| Your KMI's `AK3_…zip` from [Downloads](#-downloads-%d)<br>One manager APK from [Other files](#-other-files) "
+             "| 1. Pick the kernel whose `uname -r` matches yours<br>2. Flash the ZIP with [Kernel Flasher](%s)<br>3. Install the manager APK"
+             "<br>4. Reboot<br>5. Set your stock banner with `ksu_susfs set_uname` ([per-device strings](%s))<br>Details: [README](%s#readme) |"
+             % (n, KF, UNAME, BASE)) if KMI else
             "| Your device's `AK3_…zip` from [Downloads](#-downloads-%d)<br>One manager APK from [Other files](#-other-files) "
             "| 1. Flash the ZIP with [Kernel Flasher](%s)<br>2. Install the manager APK<br>3. Reboot<br>Details: [README](%s#readme) |"
             % (n, KF, BASE), ""]
 
     zh = ["<details>", "<summary><b>简体中文</b></summary>", "",
-          "一加内核，适用于 OxygenOS 与 ColorOS 16、17：%s root、%sBORE 与 ADIOS、BBRv3%s。内核内置 NoMount，未安装其模块时不会启用。"
-          % (ROOT, "SUSFS、" if susfs else "", "，以及 %s 个高危 CVE 修复" % cves if cves else ""), "",
+          "%s：%s root、%sBORE 与 ADIOS、BBRv3%s。内核内置 NoMount，未安装其模块时不会启用。"
+          % ("每个 KMI 一个内核，适用于运行 OxygenOS 与 ColorOS 16、17 的一加手机与平板" if KMI else "一加内核，适用于 OxygenOS 与 ColorOS 16、17", ROOT, "SUSFS、" if susfs else "", "，以及 %s 个高危 CVE 修复" % cves if cves else ""), "",
           "> ⚠️ 自定义内核可能导致硬件密钥认证失效（Google Wallet、Play Integrity STRONG、部分银行应用）。刷入前请备份原厂 `boot.img`。", "",
           "| ⬇️ 下载 | 📲 安装 |", "|---|---|",
+          ("| 从 [Downloads](#-downloads-%d) 选择你 KMI 的 `AK3_…zip`<br>从下方「其他文件」选择一个管理器 APK "
+           "| 1. 选择与你的 `uname -r` 匹配的内核<br>2. 用 [Kernel Flasher](%s) 刷入 ZIP<br>3. 安装管理器 APK<br>4. 重启"
+           "<br>5. 用 `ksu_susfs set_uname` 设置原厂版本信息（[各机型字符串](%s)）<br>详见：[中文 README](%s) |" % (n, KF, UNAME, readme_zh)) if KMI else
           "| 从 [Downloads](#-downloads-%d) 选择你机型的 `AK3_…zip`<br>从下方「其他文件」选择一个管理器 APK "
           "| 1. 用 [Kernel Flasher](%s) 刷入 ZIP<br>2. 安装管理器 APK<br>3. 重启<br>详见：[中文 README](%s) |" % (n, KF, readme_zh), ""]
     if cl_zh:
