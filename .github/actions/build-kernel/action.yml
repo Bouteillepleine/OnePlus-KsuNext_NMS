@@ -1643,6 +1643,8 @@ runs:
 
         patch -p1 --forward -F3 < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/ktime_get_warn_once.patch"
         grep -q "WARN_ON_ONCE(timekeeping_suspended)" kernel/time/timekeeping.c
+        patch -p1 --forward -F3 < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/seq_lseek_null_guard.patch"
+        grep -q "if (unlikely(!m))" fs/seq_file.c
         
         if [ "$OP_HMBIRD" = true ]; then
           echo "Patching hmbird!"
