@@ -2,6 +2,8 @@
 
 **[English](README.md)** | 简体中文
 
+[![网站](https://img.shields.io/badge/%E7%BD%91%E7%AB%99-bouteillepleine.github.io-0A7EA4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://bouteillepleine.github.io/)
+
 > 本页仅为简要说明。支持机型、内核功能、FAQ 与自行构建等完整内容，以 [英文 README](README.md) 为准。
 
 为数十款一加机型自动构建的 AnyKernel3 内核：KernelSU Next root、SUSFS、BORE 与 ADIOS 调度器、BBRv3 以及高危 CVE 修复。内核同时内置 NoMount（NMS），未安装其模块时不会启用。
