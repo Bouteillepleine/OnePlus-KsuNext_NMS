@@ -91,11 +91,6 @@ inputs:
     required: false
     type: string
     default: main
-  spoof_config_gz:
-    description: 'Report a stock config at /proc/config.gz instead of the real build config. config = honour each device config stock_config key, on = force for every device built, off = never.'
-    required: false
-    type: string
-    default: config
   github_token:
     description: 'GitHub Token'
     required: true
@@ -771,7 +766,6 @@ runs:
         FP_ADIOS: ${{ inputs.enable_adios }}
         FP_BORE: ${{ inputs.enable_bore }}
         FP_BORE_ON: ${{ inputs.bore_default_on }}
-        FP_SPOOF: ${{ inputs.spoof_config_gz }}
         FP_SUSFS: ${{ inputs.susfs_ref }}
         FP_NOMOUNT: ${{ inputs.nomount_ref }}
         FP_PATCHES: ${{ inputs.patches_ref }}
@@ -792,11 +786,11 @@ runs:
         cfg="$(jq -Sc 'del(.ktimestamp, .kcompiler, .stock_release)' <<<"$FP_CONFIG")"
         fp="$(printf '%s\0' \
           "$FP_OPT" "$FP_MLGO" "$FP_AFDO" "$FP_ADIOS" "$FP_BORE" "$FP_BORE_ON" \
-          "$FP_SPOOF" "$FP_SUSFS" "$FP_NOMOUNT" "$FP_PATCHES" "$cfg" \
+          "$FP_SUSFS" "$FP_NOMOUNT" "$FP_PATCHES" "$cfg" \
           | sha256sum | cut -c1-8)"
         echo "CCACHE_FLAG_FP=$fp" >> "$GITHUB_ENV"
         echo "ccache flag fingerprint: $fp"
-        echo "  opt=$FP_OPT mlgo=$FP_MLGO afdo=$FP_AFDO adios=$FP_ADIOS bore=$FP_BORE/$FP_BORE_ON spoof=$FP_SPOOF"
+        echo "  opt=$FP_OPT mlgo=$FP_MLGO afdo=$FP_AFDO adios=$FP_ADIOS bore=$FP_BORE/$FP_BORE_ON"
         echo "  susfs=$FP_SUSFS nomount=$FP_NOMOUNT patches=$FP_PATCHES ksu=$FP_KSU (not in fingerprint)"
         echo "  device config: $(sha256sum <<<"$cfg" | cut -c1-8) (configs/*.json minus ktimestamp)"
         echo "::endgroup::"
@@ -942,85 +936,6 @@ runs:
 
         echo "✅ Dependencies cloned"
         echo "::endgroup::"
-
-    - name: 🫥 Snapshot the stock kernel config
-      shell: bash
-      run: |
-        set -uo pipefail
-        echo "::group::Snapshot the stock kernel config"
-
-        # Resolve the config.gz-spoof gate here, while the tree is still pristine:
-        # the first step to touch gki_defconfig is "Add KernelSU Next" below.
-        case '${{ inputs.spoof_config_gz }}' in
-          off) want=false ;;
-          on)  want=true ;;
-          *)   want="${OP_STOCK_CONFIG:-false}" ;;
-        esac
-        # Droidspaces turns on SYSVIPC, DEVTMPFS, PID_NS and POSIX_MQUEUE, every one of
-        # which stock leaves unset. A ds build that reports its real config hands any
-        # app a four-symbol diff against the device it claims to be, so the two travel
-        # together: ds on means the spoof is on, whatever the input asked for.
-        if [ "${OP_DS:-false}" = "true" ] && [ "$want" != "true" ]; then
-          echo "config.gz spoof forced on because Droidspaces is enabled"
-          want=true
-        fi
-        echo "STOCK_CONFIG_WANT=$want" >> "$GITHUB_ENV"
-        if [ "$want" != "true" ]; then
-          echo "config.gz spoof off for $OP_MODEL — not snapshotting"
-          echo "::endgroup::"; exit 0
-        fi
-
-        # Resolve this model's OWN defconfig before any of our patches land. That is
-        # what its stock kernel's config.gz holds — every vendor and SoC symbol an
-        # AOSP GKI prebuilt knows nothing about — and it tracks the sublevel being
-        # built, so unlike a committed capture it cannot go stale.
-        OUT="${RUNNER_TEMP}/out-stock"
-        SNAP="${RUNNER_TEMP}/stock-snapshot.config"
-        rm -rf "$OUT"
-        ok=false
-        for flags in "ARCH=arm64 LLVM=1" "ARCH=arm64"; do
-          if make -C "$COMMON_KERNEL_FOLDER" $flags O="$OUT" gki_defconfig >/dev/null 2>&1; then
-            make -C "$COMMON_KERNEL_FOLDER" $flags O="$OUT" olddefconfig >/dev/null 2>&1 || true
-            ok=true
-            break
-          fi
-          echo "gki_defconfig with '$flags' did not resolve; trying the next form"
-          rm -rf "$OUT"
-        done
-
-        if [ "$ok" != "true" ] || [ ! -s "$OUT/.config" ]; then
-          echo "::warning title=config.gz spoof::could not resolve this model's stock defconfig; falling back to a committed capture or the GKI prebuilt"
-          rm -rf "$OUT"
-          echo "::endgroup::"; exit 0
-        fi
-        if ! head -n 5 "$OUT/.config" | grep -q "Kernel Configuration"; then
-          echo "::warning title=config.gz spoof::resolved defconfig has no kernel-config header; ignoring it"
-          rm -rf "$OUT"
-          echo "::endgroup::"; exit 0
-        fi
-
-        cp "$OUT/.config" "$SNAP"
-        rm -rf "$OUT"
-        echo "STOCK_SNAPSHOT=$SNAP" >> "$GITHUB_ENV"
-        # A copy for auditing, uploaded with the debug artifacts when debug is on.
-        cp "$SNAP" "$DEBUG_ARTIFACTS_FOLDER/stock_config_${OP_MODEL}.config" 2>/dev/null || true
-        # And one on its own, so a spoof_config_gz=on sweep can collect every model's
-        # stock config without turning on debug and dragging vmlinux along with it.
-        mkdir -p "$GITHUB_WORKSPACE/stock_config_snapshot"
-        cp "$SNAP" "$GITHUB_WORKSPACE/stock_config_snapshot/stock_config_${OP_MODEL}.config"
-        echo "✅ snapshot: $(wc -l < "$SNAP") lines, sha256 $(sha256sum "$SNAP" | cut -c1-16)"
-        echo "   $(sed -n 3p "$SNAP")"
-        echo "::endgroup::"
-
-    - name: Upload the stock config snapshot
-      if: ${{ env.STOCK_SNAPSHOT != '' }}
-      uses: actions/upload-artifact@v7
-      with:
-        name: stock-config-${{ env.OP_MODEL }}
-        path: ${{ github.workspace }}/stock_config_snapshot/stock_config_${{ env.OP_MODEL }}.config
-        if-no-files-found: ignore
-        retention-days: 7
-        compression-level: 9
 
     - name: Clean Up ABI Protected Exports
       shell: bash
@@ -2198,175 +2113,6 @@ runs:
         echo "ksu_version=${KSUVER:-unknown}" >> "$GITHUB_OUTPUT"
         echo "ksu_type=${{ inputs.ksu_type }}" >> "$GITHUB_OUTPUT"
         echo "build_timestamp=${EFFECTIVE_BUILD_TIMESTAMP:-unknown}" >> "$GITHUB_OUTPUT"
-
-    - name: 🫥 Report a stock config at /proc/config.gz
-      shell: bash
-      run: |
-        set -uo pipefail
-        echo "::group::Spoof /proc/config.gz"
-
-        # The snapshot step above resolved the gate while the tree was pristine.
-        if [ "${STOCK_CONFIG_WANT:-false}" != "true" ]; then
-          echo "config.gz spoof off for $OP_MODEL — /proc/config.gz keeps the real build config"
-          echo "STOCK_CONFIG_SPOOF=off" >> "$GITHUB_ENV"
-          echo "::endgroup::"; exit 0
-        fi
-
-        # Best-effort throughout: a kernel that reports its real config still boots,
-        # one that fails to build does not.
-        skip() {
-          echo "::warning title=config.gz spoof skipped::$1"
-          echo "STOCK_CONFIG_SPOOF=skipped" >> "$GITHUB_ENV"
-          echo "::endgroup::"
-          exit 0
-        }
-
-        STOCK_DIR="$GITHUB_WORKSPACE/configs/stock_config"
-        STOCK="$(mktemp)"
-        SRC=""
-
-        if [ -f "$STOCK_DIR/${OP_MODEL}.config" ]; then
-          cp "$STOCK_DIR/${OP_MODEL}.config" "$STOCK" || skip "could not read $STOCK_DIR/${OP_MODEL}.config"
-          SRC="configs/stock_config/${OP_MODEL}.config"
-        elif [ -f "$STOCK_DIR/${ANDROID_VER}-${KERNEL_VER}.config" ]; then
-          cp "$STOCK_DIR/${ANDROID_VER}-${KERNEL_VER}.config" "$STOCK" || skip "could not read the ${ANDROID_VER}-${KERNEL_VER} family config"
-          SRC="configs/stock_config/${ANDROID_VER}-${KERNEL_VER}.config"
-        elif [ -n "${STOCK_SNAPSHOT:-}" ] && [ -s "${STOCK_SNAPSHOT}" ]; then
-          cp "$STOCK_SNAPSHOT" "$STOCK" || skip "could not read the stock defconfig snapshot"
-          SRC="stock defconfig resolved from this model's own tree"
-        else
-          # No capture committed for this model: fall back to the official AOSP GKI
-          # prebuilt kernel for this kernel version and read the config out of it.
-          # Right for a GKI target (the stock OP15 kernels ARE Google-built pure GKI),
-          # wrong for a vendor tree, which is why this whole step is opt-in per device.
-          MAJ="${ANDROID_VER#android}"
-          BASE="https://android.googlesource.com/kernel/prebuilts/${KERNEL_VER}/arm64"
-          IMG="$(mktemp)"
-          for REF in "refs/heads/main" "refs/heads/android${MAJ}-release"; do
-            echo "Fetching GKI prebuilt kernel-${KERNEL_VER}-gz @ ${REF}"
-            if curl -fsSL --retry 3 --retry-delay 5 --max-time 600 \
-                 "${BASE}/+/${REF}/kernel-${KERNEL_VER}-gz?format=TEXT" | base64 -d > "$IMG" \
-               && [ -s "$IMG" ]; then
-              break
-            fi
-            : > "$IMG"
-          done
-          [ -s "$IMG" ] || skip "no committed stock config for $OP_MODEL and no GKI prebuilt for ${KERNEL_VER}"
-          sh "$COMMON_KERNEL_FOLDER/scripts/extract-ikconfig" "$IMG" > "$STOCK" \
-            || skip "extract-ikconfig failed on kernel-${KERNEL_VER}-gz"
-          SRC="AOSP GKI prebuilt kernel-${KERNEL_VER}-gz"
-        fi
-
-        [ -s "$STOCK" ] && head -n 5 "$STOCK" | grep -q "Kernel Configuration" \
-          || skip "stock config is empty or carries no kernel-config header ($SRC)"
-
-        markers="$(grep -cE 'CONFIG_KSU|CONFIG_NOMOUNT|SUSFS|SCHED_BORE' "$STOCK" || true)"
-        if [ "${markers:-0}" != "0" ]; then
-          echo "::warning title=config.gz spoof::stock config carries ${markers} root marker(s) — check $SRC"
-        fi
-
-        # A config.gz headed 6.12.23 under a 6.12.58 banner is a tell of its own, so
-        # align the header with the kernel actually being built.
-        if [ -n "${TKERNEL_VER:-}" ] && ! grep -q "^# Linux/arm64 ${TKERNEL_VER} Kernel Configuration$" "$STOCK"; then
-          echo "   header was not ${TKERNEL_VER}; rewriting it to match the kernel being built"
-          sed -i "s|^# Linux/arm64 [^ ]* Kernel Configuration$|# Linux/arm64 ${TKERNEL_VER} Kernel Configuration|" "$STOCK"
-        fi
-
-        # /proc/version carries the REAL compiler (LINUX_COMPILER is generated from
-        # CONFIG_CC_VERSION_TEXT at build time) and is not spoofed, so a stock config
-        # naming a different clang contradicts the banner with nothing but a local
-        # read. Align that one key; LOCALVERSION stays stock, which is consistent
-        # because uname -r is already spoofed to the stock string.
-        # CC_VERSION_TEXT alone is not enough: CLANG_VERSION, LLD_VERSION and
-        # AS_VERSION encode the same toolchain as major*10000+minor*100+patch, so a
-        # capture realigned on one key reads 'clang version 20.0.0' beside
-        # CONFIG_CLANG_VERSION=190001 and contradicts itself without any outside
-        # reference. Align the whole family, and only keys the config already has.
-        if grep -q '^CONFIG_CC_VERSION_TEXT=' "$STOCK"; then
-          cc_text="$(clang --version 2>/dev/null | head -n 1 || true)"
-          lld_text="$(ld.lld --version 2>/dev/null | head -n 1 || true)"
-          rustc_text="$(rustc --version 2>/dev/null | head -n 1 || true)"
-          if [ -n "$cc_text" ]; then
-            CC_TEXT="$cc_text" LLD_TEXT="$lld_text" RUSTC_TEXT="$rustc_text" \
-            python3 - "$STOCK" <<'PY' || echo "::warning title=config.gz spoof::could not align the toolchain keys"
-        import os, re, sys
-
-        path = sys.argv[1]
-        cc = os.environ["CC_TEXT"]
-        lld = os.environ.get("LLD_TEXT", "")
-        rustc = os.environ.get("RUSTC_TEXT", "")
-
-        def code(text):
-            m = re.search(r"(\d+)\.(\d+)\.(\d+)", text or "")
-            if not m:
-                return None
-            major, minor, patch = (int(x) for x in m.groups())
-            return major * 10000 + minor * 100 + patch
-
-        subs = {"CONFIG_CC_VERSION_TEXT": '"%s"' % cc}
-        cc_code = code(cc)
-        if cc_code is not None:
-            subs["CONFIG_CLANG_VERSION"] = str(cc_code)
-            subs["CONFIG_AS_VERSION"] = str(cc_code)
-        lld_code = code(lld)
-        if lld_code is not None:
-            subs["CONFIG_LLD_VERSION"] = str(lld_code)
-        if rustc:
-            subs["CONFIG_RUSTC_VERSION_TEXT"] = '"%s"' % rustc
-            m = re.search(r"(\d+)\.(\d+)\.(\d+)", rustc)
-            if m:
-                major, minor, patch = (int(x) for x in m.groups())
-                subs["CONFIG_RUSTC_VERSION"] = str(major * 100000 + minor * 100 + patch)
-
-        out, hit = [], []
-        for line in open(path):
-            key = line.split("=", 1)[0]
-            if key in subs:
-                line = "%s=%s\n" % (key, subs[key])
-                hit.append(key)
-            out.append(line)
-        open(path, "w").writelines(out)
-        print("   toolchain aligned: %s" % ", ".join(sorted(hit)))
-        PY
-          else
-            echo "::warning title=config.gz spoof::clang not resolvable here; the toolchain keys stay at their stock values"
-          fi
-        fi
-
-        install -m 0644 "$STOCK" "$COMMON_KERNEL_FOLDER/arch/arm64/configs/stock_defconfig" \
-          || skip "could not install arch/arm64/configs/stock_defconfig"
-
-        MK="$COMMON_KERNEL_FOLDER/kernel/Makefile"
-        [ -f "$MK" ] || skip "$MK not found"
-
-        # Repoint the IKCONFIG blob at the stock config. The real .config still drives
-        # the compile, so every feature stays built in and working — only what
-        # /proc/config.gz hands out changes. 5.19+ trees build config_data then gzip it;
-        # older ones gzip $(KCONFIG_CONFIG) straight into config_data.gz.
-        NEW='$(srctree)/arch/arm64/configs/stock_defconfig'
-        patched=""
-        for tgt in 'config_data' 'config_data.gz'; do
-          if grep -qF "\$(obj)/${tgt}: \$(KCONFIG_CONFIG) FORCE" "$MK"; then
-            sed -i "s|\$(obj)/${tgt}: \$(KCONFIG_CONFIG) FORCE|\$(obj)/${tgt}: ${NEW} FORCE|" "$MK"
-            grep -qF "\$(obj)/${tgt}: ${NEW} FORCE" "$MK" || skip "the ${tgt} rule did not take"
-            patched="$tgt"
-            break
-          fi
-        done
-        [ -n "$patched" ] || skip "no config_data rule to repoint in kernel/Makefile"
-
-        # kernel/configs.c pulls the blob in with .incbin, which ccache cannot see: a
-        # cached configs.o from an earlier build would serve the REAL config.gz. A
-        # per-build -D forces that one object to miss the cache.
-        if ! grep -q '__STOCK_CONFIG_STAMP__' "$MK"; then
-          printf '\nCFLAGS_configs.o += -D__STOCK_CONFIG_STAMP__=%s\n' "$(date -u +%s)" >> "$MK"
-        fi
-
-        echo "STOCK_CONFIG_SPOOF=$SRC" >> "$GITHUB_ENV"
-        echo "✅ /proc/config.gz will report the stock config"
-        echo "   source: $SRC ($(wc -l < "$STOCK") lines)"
-        echo "   rule:   $(grep -nF "\$(obj)/${patched}: ${NEW} FORCE" "$MK")"
-        echo "::endgroup::"
 
     - name: Customize Kernel Branding
       shell: bash
@@ -3766,7 +3512,6 @@ runs:
           echo "Unicode Fix: ${{ env.OP_UNICODE }}"
           echo "NTSync: ${{ env.OP_NTSYNC }}"
           echo "Droidspaces: ${{ env.OP_DS }}"
-          echo "config.gz: ${{ env.STOCK_CONFIG_SPOOF }}"
           echo ""
           echo "=== KMI check ==="
           echo "${KMI_SUMMARY:-not run}"
@@ -3850,7 +3595,6 @@ runs:
           echo "| **Unicode Fix** | ${{ env.OP_UNICODE }} |"
           echo "| **NTSync** | ${{ env.OP_NTSYNC }} |"
           echo "| **Droidspaces** | ${{ env.OP_DS }} |"
-          echo "| **config.gz** | ${{ env.STOCK_CONFIG_SPOOF }} |"
           
           echo ""
           echo "#### 📊 Build Metrics"
