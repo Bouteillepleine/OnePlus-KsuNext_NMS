@@ -1182,67 +1182,20 @@ jobs:
       - name: 📝 Generate Device List and Final Release Notes
         id: generate-notes
         env:
-          RN_KSU_TYPE: ${{ fromJSON(needs.set-op-model.outputs.ksu_options_normalized)[0].type }}
+          RN_ROOT_NAME: KernelSU Next
+          RN_MGR_RELEASES: https://github.com/KernelSU-Next/KernelSU-Next/releases
           RN_KSU_REF: ${{ fromJSON(needs.set-op-model.outputs.ksu_options_normalized)[0].hash }}
           RN_KSU_RESOLVED_HASH: ${{ needs.set-op-model.outputs.ksu_resolved_hash }}
           RN_OPTIMIZE_LEVEL: ${{ inputs.optimize_level }}
-          RN_CLEAN_BUILD: ${{ inputs.clean_build }}
           RN_ENABLE_BORE: ${{ inputs.enable_bore }}
           RN_BORE_DEFAULT_ON: ${{ inputs.bore_default_on }}
           RN_SUSFS_VERSION: ${{ needs.set-op-model.outputs.susfs_version }}
           RN_PATCHES_REF: ${{ inputs.patches_ref || 'main' }}
           RN_ENABLE_ADIOS: ${{ inputs.enable_adios }}
           RN_DEBUG: ${{ inputs.debug }}
-          RN_BUILD_TIMESTAMP: ${{ inputs.build_timestamp }}
-          RN_OP_MODEL: ${{ inputs.op_model }}
-          RN_OP_TARGET_MODEL: ${{ inputs.op_target_model != '' && inputs.op_target_model || 'all' }}
-          RN_TOOLCHAIN_SYNC: ${{ (inputs.mirror_toolchains || inputs.make_release) && '✅' || '❌' }}
         run: |
-          echo "=== Start building the release notes ==="
+          set -euo pipefail
 
-          declare -A device_info
-          
-          JSON_BUILD_DATA=$(jq -c '.' ./downloaded-artifacts/matrix.json)
-          
-          for file in $(find downloaded-artifacts -maxdepth 1 -name "AK3_*.zip" -type f | sort); do
-            if [ -f "$file" ]; then
-              zipname=$(basename "$file" .zip)
-              rest="${zipname#AK3_}"
-              IFS='_' read -ra parts <<< "$rest"
-              model="${parts[0]}"
-              kernel_version="${parts[1]}"
-              ksu_type="${parts[2]}"
-              ksu_ver="${parts[3]}"
-              nm_ver="${NOMOUNT_VERSION:-unknown}"
-              full_model="${model}_${kernel_version}"
-              device_info["$full_model"]="$model|$kernel_version|$ksu_type|$ksu_ver|$nm_ver|$zipname"
-            fi
-          done
-          
-          ksu_type="${RN_KSU_TYPE}"
-          ksu_ref="${RN_KSU_REF}"
-          ksu_resolved_hash="${RN_KSU_RESOLVED_HASH}"
-          
-          OPTIMIZE_LEVEL="${RN_OPTIMIZE_LEVEL}"
-          CLEAN_BUILD="${RN_CLEAN_BUILD}"
-          
-          
-          
-          echo "NoMount Suite asset: $MOD_ASSET"
-          echo "NoMount Suite URL:   $MOD_URL"
-          echo "NoMount Suite mirrored into this release: $MOD_MIRRORED"
-
-          if [ "$MOD_MIRRORED" = "true" ]; then
-            MOD_GET="Download \`$MOD_ASSET\` from the **Assets** below (it is the first entry)."
-          else
-            MOD_GET="Download \`$MOD_ASSET\` from the [NoMount Suite release](${MOD_URL})."
-          fi
-
-          if [ "${RN_ENABLE_BORE}" = "true" ]; then
-            if [ "${RN_BORE_DEFAULT_ON}" = "true" ]; then BORE_STATE="compiled in and **active from boot**"; else BORE_STATE="compiled in but **dormant**, enable at \`/proc/sys/kernel/sched_bore\`"; fi
-          else
-            BORE_STATE="not built into this release"
-          fi
           SUSFS_VER="${RN_SUSFS_VERSION}"
           [[ "$SUSFS_VER" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || SUSFS_VER=""
           for z in downloaded-artifacts/AK3_*.zip; do
@@ -1250,393 +1203,42 @@ jobs:
             [ -f "$z" ] || continue
             SUSFS_VER=$(unzip -p "$z" '*_A1[0-9].txt' 2>/dev/null | grep -m1 -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)
           done
-          RELEASE_TITLE="KernelSU Next · ${SUSFS_VER:+SUSFS $SUSFS_VER · }NMS $NOMOUNT_VERSION"
+          RELEASE_TITLE="${RN_ROOT_NAME} · ${SUSFS_VER:+SUSFS $SUSFS_VER · }NMS $NOMOUNT_VERSION"
           echo "RELEASE_TITLE=$RELEASE_TITLE" >> "$GITHUB_ENV"
-          cat << EOF > release_notes.md
-          # $RELEASE_TITLE
-          
-          **OnePlus kernels with KernelSU Next root, SUSFS, the BORE and ADIOS schedulers, BBRv3 and critical CVE fixes.** For OxygenOS and ColorOS 16 and 17. NoMount is built in too, and stays off unless you install its module.
-          EOF
-
-          cat << EOF > nomount_section.md
-
-          ---
-
-          ## 🧩 This release is **two** things
-
-          | | Download | Where it's from | How to install |
-          |---|---|---|---|
-          | 1️⃣ **Kernel** | \`AK3_<device>_…zip\` (pick yours above) | built by this repo's CI | Kernel Flasher / KernelSU Next Manager |
-          | 2️⃣ **NoMount Suite** | \`$MOD_ASSET\` | the separate [NoMount project](${GITHUB_SERVER_URL}/${MOD_REPO}/releases/latest) | KernelSU Next Manager → Modules → Install from storage |
-
-          > The kernel works on its own, but NoMount is **compiled in and dormant**. Without the **NoMount Suite module** it hides nothing.
-
-          ## 🫥 Optional: NoMount Suite (needed for hiding)
-
-          After flashing the kernel and rebooting:
-
-          $MOD_GET
-
-          Then: KernelSU Next Manager → **Modules → Install from storage** → select \`$MOD_ASSET\` → **reboot**.
-
-          > _This copy of the Suite is pinned to \`$MOD_VER\` and does not update itself. The [NoMount project's own release](${GITHUB_SERVER_URL}/${MOD_REPO}/releases/latest) is always current, and once installed the Suite offers its own in-app update._
-          > _One metamodule at a time: remove any existing metamodule and reboot before installing this one._
-          EOF
-
-
-          if compgen -G "downloaded-artifacts/ReKernel_*.zip" > /dev/null; then
-          RK_LIST=$(for z in downloaded-artifacts/ReKernel_*.zip; do echo "- \`$(basename "$z")\`"; done)
-          cat << EOF >> nomount_section.md
-
-          ## 🧊 Optional: Re-Kernel module
-
-          App freezers (NoActive, Freezeit…) freeze background apps to save battery. [Re-Kernel](https://github.com/Sakion-Team/Re-Kernel) tells them when a frozen app gets a binder call, signal or network packet, so it can be woken briefly instead of hanging. Skip it if you don't use such an app.
-
-          Pick the zip with the **same device name** as your kernel zip. Each one is built for that exact kernel and will not load on another:
-
-          $RK_LIST
-
-          Install: your root manager → **Modules → Install from storage** → reboot.
-          EOF
-          fi
-
-          if [ -n "$SUSFS_VER" ]; then
-          cat << EOF >> features_section.md
-
-          ## 🧷 SUSFS
-
-          Every kernel above has **SUSFS ${SUSFS_VER}** compiled in, patched from
-          [simonpunk/susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) at build time.
-          EOF
-          fi
 
           CVE_TMP=$(mktemp -d)
+          : > "$CVE_TMP/table.md"
           if git clone -q --depth 1 --filter=blob:none --sparse -b "${RN_PATCHES_REF}" \
                https://github.com/Bouteillepleine/kernel_patches.git "$CVE_TMP/kp" 2>/dev/null &&
              git -C "$CVE_TMP/kp" sparse-checkout set common/cve experimental >/dev/null 2>&1; then
             python3 .github/scripts/cve_table.py "$CVE_TMP/kp/common/cve" > "$CVE_TMP/table.md" || : > "$CVE_TMP/table.md"
           fi
+          RN_CVE_COUNT=""
+          RN_CVE_PER=""
           if [ -s "$CVE_TMP/table.md" ]; then
-            CVE_COUNT=$(grep -c '^| \[CVE-' "$CVE_TMP/table.md" || true)
-            CVE_PER=$(awk -F'|' '/^\| \[CVE-/{n=split($4,k,"·"); for(i=1;i<=n;i++){gsub(/ /,"",k[i]); c[k[i]]++}} END{split("5.10 5.15 6.1 6.6 6.12 6.18",o," "); for(i=1;i<=6;i++) if(c[o[i]]) printf "%s%s: **%d**", (s++?" · ":""), o[i], c[o[i]]}' "$CVE_TMP/table.md")
-            {
-              echo ""
-              echo "## 🛡️ Security backports"
-              echo ""
-              echo "**${CVE_COUNT}** critical upstream CVE fixes are backported into these kernels (exploited in the wild, app-reachable use-after-free in binder / futex / af_unix / epoll / timers / pipe / memfd, a wacom HID bug reachable through /dev/uhid from adb shell, remote TCP and IP-fragment bugs, or a crafted exFAT drive). Per kernel: ${CVE_PER}. Each device applies only what its tree still lacks; its build log lists the result per CVE."
-              echo ""
-              echo "<details><summary>Show the CVE list</summary>"
-              echo ""
-              cat "$CVE_TMP/table.md"
-              echo ""
-              echo "</details>"
-            } >> features_section.md
+            RN_CVE_COUNT=$(grep -c '^| \[CVE-' "$CVE_TMP/table.md" || true)
+            RN_CVE_PER=$(awk -F'|' '/^\| \[CVE-/{n=split($4,k,"·"); for(i=1;i<=n;i++){gsub(/ /,"",k[i]); c[k[i]]++}} END{split("5.10 5.15 6.1 6.6 6.12 6.18",o," "); for(i=1;i<=6;i++) if(c[o[i]]) printf "%s%s: %d", (s++?" · ":""), o[i], c[o[i]]}' "$CVE_TMP/table.md")
           fi
+          RN_ADIOS_VER=$(grep -m1 -ohE 'ADIOS_VERSION "[^"]+"' "$CVE_TMP"/kp/experimental/adios_ioscheduler_6.12.patch 2>/dev/null | cut -d'"' -f2 || true)
 
-          ADIOS_VER=$(grep -m1 -ohE 'ADIOS_VERSION "[^"]+"' "$CVE_TMP"/kp/experimental/adios_ioscheduler_6.12.patch 2>/dev/null | cut -d'"' -f2 || true)
-          if [ "${RN_ENABLE_ADIOS}" = "true" ]; then
-            ADIOS_STATE="**${ADIOS_VER:-built in}**, the default I/O scheduler on every kernel"
-          else
-            ADIOS_STATE="not built into this release"
-          fi
-          if compgen -G "downloaded-artifacts/ReKernel_*.zip" > /dev/null; then
-            RK_STATE="✅ · \`ReKernel_<device>….zip\` per device, see the Re-Kernel section"
-          else
-            RK_STATE="❌"
-          fi
-          if [ "${RN_DEBUG}" = "true" ]; then
-            DBG_STATE="✅ · \`debug_<device>.zip\` per device in the Assets (vmlinux, System.map, Module.symvers)"
-          else
-            DBG_STATE="❌"
-          fi
-          RN_TS="${RN_BUILD_TIMESTAMP}"
-          if [ -z "$RN_TS" ]; then RN_TS="auto (build time)"; else RN_TS="\`$RN_TS\`"; fi
-
-          cat << EOF >> features_section.md
-
-          ## ⚡ Performance and codegen
-
-          | | What it does | Where |
-          |---|---|---|
-          | **AutoFDO** | Profile-guided codegen using Google's own AOSP profile, matched to each kernel sublevel. Hot/cold code is split so the hot path stays in cache. | automatic on targets whose tree ships a profile; off on 6.6 |
-          | **MLGO** | ML-guided register allocation (the AOT eviction model inside AOSP clang). | automatic where the toolchain carries the model |
-          | **BORE** | Burst-Oriented Response Enhancer: the scheduler favours tasks that burn less CPU in a burst, which tends to help interactive work (UI, compositor, games) under load. | $BORE_STATE |
-          | **ADIOS** | Adaptive Deadline I/O Scheduler: predicts each request's device time, keeps reads ahead of background writes and honours I/O priorities. On a OnePlus 15 under background writes, cold app launches were 43% faster than with mq-deadline. | $ADIOS_STATE |
-
-          > AutoFDO and MLGO are pure codegen: no ABI change, no runtime knob. BORE is a scheduler
-          > change. On 6.12 and 6.18 it can be switched at runtime: \`/proc/sys/kernel/sched_bore\` (1 = on,
-          > 0 = off, no reboot), plus the \`sched_burst_*\` knobs beside it. On 5.10, 5.15 and 6.1 it
-          > stays on. Measured **0 CRC drift across 19388
-          > exports**, so no vendor module can fail to load because of it.
-          > ADIOS switches back to mq-deadline at runtime too: write \`mq-deadline\` to
-          > \`/sys/block/<dev>/queue/scheduler\`.
-          EOF
-
-          cat << EOF >> release_notes.md
-
-          ---
-
-          ## 📦 Built Devices (${#device_info[@]} total)
-
-          **Feature key:** 🐦 HMBIRD · 🫥 NoMount · 🚀 BBR · 🛡️ BBG · 🌐 TTL · 🧱 IP_SET & IPv6 NAT · 🔧 Unicode Fix · 💻 Droidspaces · 🔃 NTSync · 🧠 BORE · 💾 ADIOS
-
-          > Features differ per device: each row lists what that ZIP has.
-
-          <details>
-          <summary>📥 Expand the full list of ${#device_info[@]} device downloads</summary>
-
-          | Model | Kernel Version | Must match your \`uname -r\` | Features |
-          |-------|----------------|------------------------------|----------|
-          EOF
-          
-          fw_rows=()
-          while IFS= read -r full_key; do
-            [ -z "$full_key" ] && continue
-            stock_rel="-"
-            
-            IFS='|' read -r model kernel_ver _ _ _ zipfile <<< "${device_info["$full_key"]}"
-            
-            full_kv=$(echo "$kernel_ver" | sed 's/^[^-]*-//')
-            possible_orig_model="${model}-${full_kv}"
-            feature_flags=$(jq -r --arg MODEL "$model" --arg ORIG_MODEL "$possible_orig_model" '
-              ([ .[] | select(.model == $ORIG_MODEL) ][0]) //
-              ([ .[] | select(.model == $MODEL) ][0]) |
-              "\(.hmbird // false)\t\(.NMS // false)\t\(.bbr // false)\t\(.bbr3 // false)\t\(.bbg // false)\t\(.ttl // false)\t\(.ip_set // false)\t\(.unicode // false)\t\(.ds // false)\t\(.ntsync // false)\t\(.vpnhide // false)\t\(.stock_release // "-")\t\(.covers // "-")\t\(.uname // "")"
-            ' <<< "$JSON_BUILD_DATA")
-            
-            features=()
-            covers="-"
-            if [[ -z "$feature_flags" ]]; then
-              echo "Warning: No JSON entry found for model: $model" >&2
-              features_str="N/A"
-            else
-              IFS=$'\t' read -r hmbird nms bbr bbr3 bbg ttl ip_set unicode ds ntsync vpnhide stock_rel covers op_uname <<< "$feature_flags"
-              
-              [[ "$hmbird" == "true" ]] && features+=("🐦 HMBIRD")
-              [[ "$nms" == "true" ]] && features+=("🫥 NoMount")
-              [[ "$vpnhide" == "true" ]] && features+=("🕵️ VPNHide")
-              [[ "$vpnhide" == "true" ]] && VPNHIDE_DEVICES=1
-              { [[ "$bbr" == "true" ]] || [[ "$bbr3" == "true" ]]; } && features+=("🚀 BBR")
-              [[ "$bbg" == "true" ]] && features+=("🛡️ BBG")
-              [[ "$ttl" == "true" ]] && features+=("🌐 TTL")
-              [[ "$ip_set" == "true" ]] && features+=("🧱 IP_SET & IPv6 NAT")
-              [[ "$unicode" == "true" ]] && features+=("🔧 Unicode Fix")
-              [[ "$ds" == "true" ]] && features+=("💻 Droidspaces")
-              [[ "$ntsync" == "true" ]] && features+=("🔃 NTSync")
-              [ "${RN_ENABLE_BORE}" = "true" ] && features+=("🧠 BORE")
-              [ "${RN_ENABLE_ADIOS}" = "true" ] && features+=("💾 ADIOS")
-              
-              total=${#features[@]}
-              if [ $total -eq 0 ]; then
-                features_str="N/A"
-              else
-                features_str=""
-                count=0
-                
-                for item in "${features[@]}"; do
-                  count=$((count + 1))
-                  
-                  features_str+="$item"
-                  
-                  if [ $count -lt $total ]; then
-                    if [ $((count % 3)) -eq 0 ]; then
-                      features_str+="<br>"
-                    else
-                      features_str+="   "
-                    fi
-                  fi
-                done
-              fi
-            fi
-            
-            download_url="https://github.com/${REPO_OWNER}/${REPO_NAME}/releases/download/${NEW_TAG}/${zipfile}.zip"
-            model_link="[$model]($download_url)"
-            [ "$covers" != "-" ] && model_link+="<br><sub>${covers}</sub>"
-            if [ -n "$op_uname" ]; then
-              banner="${full_kv}-${kernel_ver%%-*}-${op_uname}"
-            else
-              banner="n/a"
-            fi
-            if [ "$stock_rel" != "-" ]; then
-              banner="$stock_rel"
-            fi
-            [ "$banner" = "n/a" ] || fw_rows+=("$banner|$kernel_ver|$model|$covers")
-            printf "| %s | %-16s | \`%s\` | %-48s |\n" \
-              "$model_link" "$kernel_ver" "$banner" "$features_str" >> release_notes.md
-          done < <(printf '%s\n' "${!device_info[@]}" | sort)
-          
-          if [ ${#device_info[@]} -gt 0 ]; then
-            first_entry=$(printf '%s\n' "${!device_info[@]}" | sort | head -n1)
-            IFS='|' read -r _ _ _ ksu_ver_global _ _ <<< "${device_info["$first_entry"]}"
-          else
-            echo "::error::No device info found!" >&2
-            exit 1
-          fi
-          
-          cat << EOF >> release_notes.md
-
-          </details>
-          EOF
-          cat nomount_section.md >> release_notes.md
-          [ ! -f features_section.md ] || cat features_section.md >> release_notes.md
-          cat << EOF >> release_notes.md
-
-          ---
-
-          ## 🔧 Build Configuration
-          
-          | Component | Version/Setting |
-          |-----------|----------------|
-          EOF
-          ksu_display_value() {
-            local input="$1"
-            local resolved="$2"
-            if [[ "$input" =~ ^[0-9a-f]{40}$ ]]; then
-              echo "$input"
-            else
-              echo "$input ($resolved)"
-            fi
-          }
-          
-          ksu_display=$(ksu_display_value "$ksu_ref" "$ksu_resolved_hash")
-          cat << EOF >> release_notes.md
-          | **KernelSU Next Branch** | \`$ksu_display\` |
-          | **KernelSU Next Version** | \`$ksu_ver_global\` |
-          EOF
-          cat << EOF >> release_notes.md
-          | **NoMount Version** | \`$NOMOUNT_VERSION\` |
-          | **Optimization Level** | \`$OPTIMIZE_LEVEL\` |
-          | **Clean Build** | $( [ "$CLEAN_BUILD" = "true" ] && echo "✅ Yes (no ccache)" || echo "❌ No (ccache enabled)" ) |
-          | **Compiler** | Clang (version varies by device) |
-          | **Build target** | \`${RN_OP_MODEL}\` · model \`${RN_OP_TARGET_MODEL}\` · ${#device_info[@]} devices |
-          | **Kernel timestamp** | $RN_TS |
-          | **Toolchain sync** | ${RN_TOOLCHAIN_SYNC} |
-          | **ADIOS I/O scheduler** | $ADIOS_STATE |
-          | **BORE scheduler** | $BORE_STATE |
-          | **Codegen** | AutoFDO + MLGO wherever the tree ships a profile and the toolchain carries the model |
-          | **CVE backports** | ${CVE_COUNT:-n/a} critical fixes from \`kernel_patches/common/cve\` @ \`${RN_PATCHES_REF}\` |
-          | **KMI check** | every device build compares its exported symbol CRCs with the stock GKI ABI, result in that build's summary |
-          | **Hiding stack** | NoMount $NOMOUNT_VERSION${SUSFS_VER:+ + SUSFS $SUSFS_VER}${VPNHIDE_DEVICES:+ + VPNHide (per device)} |
-          | **Re-Kernel module** | $RK_STATE |
-          | **Debug artifacts** | $DBG_STATE |
-          
-          ### 📌 NoMount Source
-          
-          | Component | Source |
-          |-----------|--------|
-          | NoMount (hookless) | [\`Bouteillepleine/NoMount-Suite\`](https://github.com/Bouteillepleine/NoMount-Suite) |
-          
-          ---
-          
-          ## ✨ Features & Capabilities
-          
-          ### 🔐 Root Management
-          EOF
-          cat << EOF >> release_notes.md
-          - **KernelSU Next** - Kernel-level root solution
-          EOF
-          cat << EOF >> release_notes.md
-          - **NoMount $NOMOUNT_VERSION** - Mountless (hookless VFS) root hiding
-          EOF
-          if [[ "${ksu_ver_global:-0}" =~ ^[0-9]+$ ]] && [ "$ksu_ver_global" -lt 12884 ]; then
-            cat << EOF >> release_notes.md
-          - **Manual Hooks** - scope_min_manual_hooks_v1.4 for better compatibility
-          EOF
-          fi
-          cat << EOF >> release_notes.md
-          ### 🛡️ Hiding & Security
-          - **NoMount (hookless VFS redirection)**: modules served with **no mounts**, so there's no overlay/bind mount for a detector to find (`CONFIG_NOMOUNT=y`).
-          - Ptrace-leak fix (kernels < 5.16), Unicode path fix.
-          
-          ### 🚀 Performance & Networking
-          - BBR, CAKE/PIE qdiscs, WireGuard, IP Set, IPv6 NAT, TTL.
-          - ADIOS I/O scheduler (default) and BORE CPU scheduler.
-          - LTO + ccache builds, general memory/I/O/scheduler tuning.
-          
-          ### 🔧 System
-          - HMBIRD on the 6.6 builds, TMPFS xattr and ACL.
-          
-          ---
-          
-          ## 📱 Manager Applications
-          
-          ### Official Manager
-          EOF
-          cat << EOF >> release_notes.md
-          - **KernelSU Next Manager**: two APKs are attached to this release, install **one**:
-            - \`KernelSU_Next_*_<build>-release.apk\`, the plain package
-            - \`KernelSU_Next_*-spoofed_<build>-release.apk\`, the same app under a randomised package
-              name, so a scan of installed packages does not find a known root manager
-            The number in the APK name is the manager build and it equals the driver version in
-            Build Configuration above. They are attached only when they match.
-            → [GitHub Release](https://github.com/KernelSU-Next/KernelSU-Next/releases)
-          > ⚠️ **Do not let the manager update itself past this kernel.** The version number does not pin the uapi: a manager and a driver can both report the same version and still disagree, which the manager reports as *"Manager uapi version (N) and driver uapi version (M) mismatch"* and root management stops working. Install the APK from **this** release's Assets, and reflash a matching kernel before taking a newer one.
-          EOF
-          cat << EOF >> release_notes.md
-          ### Recommended Flasher
-          - **Kernel Flasher** (Required for flashing AnyKernel3 zips and backups and OTA)  
-            → [GitHub Release](https://github.com/fatalcoder524/KernelFlasher/releases)
-          
-          ---
-          
-          ## 📥 Installation Instructions
-          
-          ### Prerequisites
-          - Unlocked bootloader.
-          - Backup your current boot image.
-          - Have root access using Magisk / KernelSU / APatch (any fork).
-          
-          ### Via Kernel Flasher
-          1. Download the correct AnyKernel3 ZIP for your device.
-          2. Flash the ZIP to the active slot using Kernel Flasher.
-          3. Install the KernelSU Next Manager APK from this release's Assets - plain or spoofed, one of the two.
-          4. Open the KernelSU Next app.
-          5. In **KernelSU Next Manager**, install the **NoMount Suite** module (Modules → Install from storage → the NoMount Suite ZIP from this release). Remove any existing metamodule and reboot first if you have one.
-          6. Reboot the device.
-
-          > **NoMount is built into the kernel** and driven by the **NoMount Suite** metamodule (included in this release). Flash the kernel ZIP, flash NoMount Suite, then reboot. Hiding is served **mountlessly**, with no overlay mounts.
-
-          ---
-          
-          ## 📜 Changelog
-
-          See the [Releases page](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases) for the full history.
-          
-          ---
-          
-          ## 🙏 Credits
-          
-          **KernelSU Next Team**, **NoMount** (Bouteillepleine & Contributors, on maxsteeel's original), **WildKernels**, **OnePlus** (kernel source), and community testers.
-          
-          EOF
-          
-          python3 .github/scripts/firmware_note.py "${fw_rows[@]}" > firmware_note.md
-          cat << EOF >> release_notes.md
-
-          ---
-          <sub>Build: $(date -u '+%Y-%m-%d %H:%M UTC') · run \`${GITHUB_RUN_ID}\` · [workflow log](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})</sub>
-          EOF
           # A changelog the last release already showed is stale: leave it out rather than repeat old news.
-          changelog=.github/release-changelog.md
-          if [ -s "$changelog" ]; then
+          RN_CHANGELOG=.github/release-changelog.md
+          if [ -s "$RN_CHANGELOG" ]; then
             prev="$(gh release list --repo "${GITHUB_REPOSITORY}" --exclude-drafts --limit 30 --json tagName,publishedAt \
               --jq '[.[] | select(.tagName | startswith("nm"))] | sort_by(.publishedAt) | last | .tagName // empty' 2>/dev/null || true)"
             prev_body=""
             [ -z "$prev" ] || prev_body="$(gh release view "$prev" --repo "${GITHUB_REPOSITORY}" --json body --jq .body 2>/dev/null | tr -d '\r' || true)"
-            if [ -n "$prev_body" ] && [[ "$prev_body" == *"$(tr -d '\r' < "$changelog")"* ]]; then
-              echo "::warning::$changelog is unchanged since $prev, so What changed is left out. Update it for this release."
-              changelog=""
+            if [ -n "$prev_body" ] && [[ "$prev_body" == *"$(tr -d '\r' < "$RN_CHANGELOG")"* ]]; then
+              echo "::warning::$RN_CHANGELOG is unchanged since $prev, so What changed is left out. Update it for this release."
+              RN_CHANGELOG=""
             fi
+          else
+            RN_CHANGELOG=""
           fi
-          if [ -s "$changelog" ]; then
-            awk -v f="$changelog" '!d && /^---$/ { print "## 📝 What changed"; print ""; while ((getline l < f) > 0) print l; print ""; d = 1 } { print }' release_notes.md > release_notes.tmp
-            mv release_notes.tmp release_notes.md
-          fi
-          if [ -s firmware_note.md ]; then
-            awk -v f=firmware_note.md '!d && /^---$/ { while ((getline l < f) > 0) print l; d = 1 } { print }' release_notes.md > release_notes.tmp
-            mv release_notes.tmp release_notes.md
-          fi
-          echo "--- Final Release Notes ---"
+
+          export SUSFS_VER RELEASE_TITLE RN_CVE_COUNT RN_CVE_PER RN_ADIOS_VER RN_CHANGELOG
+          python3 .github/scripts/release_notes.py > release_notes.md
+          echo "--- Release notes ---"
           cat release_notes.md
 
       - name: 📥 Fetch KernelSU Next manager APKs
@@ -1807,6 +1409,12 @@ jobs:
           fi
           mv mgr-work/apk/*.apk managers/
           ls -la managers
+
+      - name: 🧰 List the other release files
+        env:
+          RN_ROOT_NAME: KernelSU Next
+          RN_MGR_RELEASES: https://github.com/KernelSU-Next/KernelSU-Next/releases
+        run: python3 .github/scripts/release_notes.py --other-files release_notes.md
 
       - name: 🚀 Create GitHub Release
         run: |
