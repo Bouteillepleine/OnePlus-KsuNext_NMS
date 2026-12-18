@@ -1049,7 +1049,10 @@ jobs:
         run: |
           set -euo pipefail
 
-          rm -f ./downloaded-artifacts/ccache-binary.zip
+          # Only kernels and Re-Kernel modules are release assets; other artifact zips
+          # (stock config snapshots, the ccache binary) stay in CI.
+          find ./downloaded-artifacts -maxdepth 1 -type f -name '*.zip' \
+            ! -name 'AK3_*.zip' ! -name 'ReKernel_*.zip' -print -delete
 
           MOD_REPO="Bouteillepleine/NoMount-Suite"
           MOD_JSON=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${MOD_REPO}/releases/latest" 2>/dev/null || true)
