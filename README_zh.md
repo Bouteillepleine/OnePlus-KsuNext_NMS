@@ -11,11 +11,19 @@
 > [!WARNING]
 > 自定义内核可能导致硬件密钥认证失效：Google Wallet 感应支付、Play Integrity **STRONG** 及部分银行应用可能无法使用。解锁 Bootloader 会**清除全部数据**。刷入前请备份原厂 `boot.img`，风险自负。
 
+| ⬇️ 下载 | 📲 安装 |
+|---|---|
+| [下载最新 Release](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/latest)<br>你机型的内核 ZIP 与管理器 APK | 1. 用 [Kernel Flasher](https://github.com/fatalcoder524/KernelFlasher/releases) 刷入内核 ZIP<br>2. 安装管理器 APK<br>3. 重启<br>详见：[安装](#安装) |
+
 ## Release 内容
 
-- **内核**：`AK3_<机型>_….zip`，每个构建一个，用 Kernel Flasher 刷入。
-- **管理器**：`KernelSU_Next_…-release.apk`。
-- **NoMount Suite**（可选）：`00_NoMount-Module-vX.Y.Z.zip`，位于 Assets 列表顶部，见下文「NoMount Suite（可选）」一节。
+| | 文件 | 说明 |
+|---|---|---|
+| 内核 | `AK3_<机型>_….zip` | 每个构建一个，用 Kernel Flasher 刷入 |
+| 管理器 | `KernelSU_Next_…-release.apk` | 请使用此版本：其他构建的管理器无法与本内核通信 |
+| NoMount Suite（可选） | `00_NoMount-Module-vX.Y.Z.zip` | 位于 Assets 列表顶部，见下文「NoMount Suite（可选）」一节 |
+
+**[下载最新 Release](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/latest)**
 
 ## 功能
 
@@ -98,6 +106,8 @@ NoMount Suite 是一个元模块。其他元模块会把模块文件挂载到系
 
 ## 更新与卸载
 
-- **更新**：刷入新的内核 ZIP；如使用 NoMount Suite，请一并更新，保持版本配套。
-- **系统 OTA** 会还原原厂内核，OTA 完成后重新刷入即可。
-- **卸载**：如使用 NoMount Suite，先在管理器中删除并重启；再刷回原厂 boot 镜像（或进行一次 OTA）。
+| | |
+|---|---|
+| **更新** | 刷入新的内核 ZIP；如使用 NoMount Suite，请一并更新，保持版本配套。 |
+| **系统 OTA 后** | OTA 会还原原厂内核，重新刷入即可。 |
+| **卸载** | 如使用 NoMount Suite，先在管理器中删除并重启；再刷回原厂 boot 镜像（或进行一次 OTA）。 |

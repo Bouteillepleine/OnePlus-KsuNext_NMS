@@ -20,11 +20,17 @@ Based on [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/One
 > [!WARNING]
 > A custom kernel can break hardware key attestation: Google Wallet tap-to-pay, Play Integrity STRONG and some banking apps may stop working. Unlocking the bootloader wipes your data. Back up your stock `boot.img` and flash at your own risk.
 
+| ⬇️ Download | 📲 Install |
+|---|---|
+| [Download the latest release](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/latest)<br>Your device's kernel ZIP and the manager APK | 1. Flash the kernel ZIP with [Kernel Flasher](https://github.com/fatalcoder524/KernelFlasher/releases)<br>2. Install the manager APK<br>3. Reboot<br>Details: [Installation](#installation) |
+
 ## What's in a release
 
-- **Kernel**: `AK3_<device>_….zip`, one per build. Flash it with Kernel Flasher.
-- **Manager**: `KernelSU_Next_…-release.apk`.
-- **NoMount Suite**, optional: `00_NoMount-Module-vX.Y.Z.zip`, first in Assets. See [NoMount Suite](#nomount-suite-optional).
+| | File | Notes |
+|---|---|---|
+| Kernel | `AK3_<device>_….zip` | One per build. Flash it with Kernel Flasher |
+| Manager | `KernelSU_Next_…-release.apk` | Use this one: a manager from another build won't talk to this kernel |
+| NoMount Suite (optional) | `00_NoMount-Module-vX.Y.Z.zip` | First in Assets. See [NoMount Suite](#nomount-suite-optional) |
 
 **[Download the latest release](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/latest)**
 
@@ -142,47 +148,45 @@ Without the Suite, the NoMount code in the kernel stays idle.
 
 ## Updating and removing
 
-- Update: flash the new kernel ZIP, and NoMount Suite with it if you use it.
-- After an OTA: the update restores the stock kernel, so flash the release again.
-- Remove: if you use NoMount Suite, delete it in the manager and reboot. Then flash your stock `boot.img` (or take an OTA).
+| | |
+|---|---|
+| **Update** | Flash the new kernel ZIP, and NoMount Suite with it if you use it. |
+| **After an OTA** | The update restores the stock kernel, so flash the release again. |
+| **Remove** | If you use NoMount Suite, delete it in the manager and reboot. Then flash your stock `boot.img` (or take an OTA). |
 
 ## FAQ
 
-**Do I need NoMount Suite?** No. Any metamodule mounts your modules. Pick NoMount Suite if you want no mounts for apps to find, and per-app rules.
-
-**Can I use NoMount Suite on another kernel?** The `00_` ZIP attached here needs NoMount built into the kernel, as it is in these builds. For other GKI kernels, NoMount Suite ships an `01_` ZIP that loads NoMount as a kernel module; see [its README](https://github.com/Bouteillepleine/NoMount-Suite#supported-kernels).
-
-**Will it pass Play Integrity or my bank?** A custom kernel may break hardware key attestation (STRONG, Wallet), and nothing here restores it. NoMount Suite only removes the mount signal. Test with your own apps.
+| Question | Answer |
+|---|---|
+| **Do I need NoMount Suite?** | No. Any metamodule mounts your modules. Pick NoMount Suite if you want no mounts for apps to find, and per-app rules. |
+| **Can I use NoMount Suite on another kernel?** | The `00_` ZIP attached here needs NoMount built into the kernel, as it is in these builds. For other GKI kernels, NoMount Suite ships an `01_` ZIP that loads NoMount as a kernel module; see [its README](https://github.com/Bouteillepleine/NoMount-Suite#supported-kernels). |
+| **Will it pass Play Integrity or my bank?** | A custom kernel may break hardware key attestation (STRONG, Wallet), and nothing here restores it. NoMount Suite only removes the mount signal. Test with your own apps. |
 
 ## Building it yourself
 
 See [docs/building.md](docs/building.md).
 
-## Links
-
-- [KernelSU Next](https://github.com/KernelSU-Next/KernelSU-Next) · [manager releases](https://github.com/KernelSU-Next/KernelSU-Next/releases)
-- [NoMount Suite](https://github.com/Bouteillepleine/NoMount-Suite)
-- [Kernel Flasher](https://github.com/fatalcoder524/KernelFlasher)
-
 ## Credits
 
-- [NoMount Suite](https://github.com/Bouteillepleine/NoMount-Suite) and contributors, built on [maxsteeel/nomount](https://github.com/maxsteeel/nomount)
-- [KernelSU Next](https://github.com/KernelSU-Next/KernelSU-Next)
-- [SUSFS](https://gitlab.com/simonpunk/susfs4ksu) by simonpunk
-- [VPNHide Next](https://github.com/soranerai/vpnhide_next) by soranerai, built on [VPNHide](https://github.com/okhsunrog/vpnhide) by okhsunrog; the builds patch in its [kernel backend](https://github.com/soranerai/vpnhide_next_backend)
-- [AnyKernel3](https://github.com/osm0sis/AnyKernel3) by osm0sis and contributors
-- [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/OnePlus_KernelSU_SUSFS), the build framework this is forked from
-- [OnePlusOSS](https://github.com/OnePlusOSS), kernel source
-- [BORE](https://github.com/firelzrd/bore-scheduler) and [ADIOS](https://github.com/firelzrd/adios) by Masahito Suzuki (firelzrd)
-- [BBRv3](https://github.com/google/bbr/tree/v3) by Google's BBR team (Neal Cardwell, Yuchung Cheng and others), backported by fatalcoder524
-- HMBIRD scheduler by OPlus (Dao Huang), built on sched_ext by Tejun Heo (Meta), ported by luigimak and fatalcoder524
-- [Baseband-guard](https://github.com/vc-teahouse/Baseband-guard) by vc-teahouse
-- [NTSync](https://docs.kernel.org/userspace-api/ntsync.html) by Elizabeth Figura (CodeWeavers), Android backport by [luigimak](https://github.com/luigimak)
-- [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) by Ravindu Deshan (ravindu644), KMI-safe SYSVIPC patches by [nullptr-t-oss](https://github.com/nullptr-t-oss) and [lateautumn233](https://github.com/lateautumn233)
-- Extra optimisation patches by [Sultan Alsawaf](https://github.com/kerneltoast), [Panchajanya1999](https://github.com/Panchajanya1999), [ztc1997](https://github.com/ztc1997), Arjan van de Ven and others
-- [ZyC Clang](https://github.com/ZyCromerZ/Clang) by ZyCromerZ, the base of [our Clang fork](https://github.com/Bouteillepleine/Clang) used for the Qualcomm 6.1, 6.6 and 6.12 builds
-- [Re-Kernel](https://github.com/Sakion-Team/Re-Kernel) by Sakion Team
-- Community testers and contributors
+| Project | By |
+|---|---|
+| [NoMount Suite](https://github.com/Bouteillepleine/NoMount-Suite) | Contributors, built on [maxsteeel/nomount](https://github.com/maxsteeel/nomount) |
+| [KernelSU Next](https://github.com/KernelSU-Next/KernelSU-Next) | KernelSU Next developers |
+| [SUSFS](https://gitlab.com/simonpunk/susfs4ksu) | simonpunk |
+| [VPNHide Next](https://github.com/soranerai/vpnhide_next) | soranerai, built on [VPNHide](https://github.com/okhsunrog/vpnhide) by okhsunrog; the builds patch in its [kernel backend](https://github.com/soranerai/vpnhide_next_backend) |
+| [AnyKernel3](https://github.com/osm0sis/AnyKernel3) | osm0sis and contributors |
+| [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/OnePlus_KernelSU_SUSFS) | fatalcoder524, the build framework this is forked from |
+| [OnePlusOSS](https://github.com/OnePlusOSS) | Kernel source |
+| [BORE](https://github.com/firelzrd/bore-scheduler) and [ADIOS](https://github.com/firelzrd/adios) | Masahito Suzuki (firelzrd) |
+| [BBRv3](https://github.com/google/bbr/tree/v3) | Google's BBR team (Neal Cardwell, Yuchung Cheng and others), backported by fatalcoder524 |
+| HMBIRD scheduler | OPlus (Dao Huang), built on sched_ext by Tejun Heo (Meta), ported by luigimak and fatalcoder524 |
+| [Baseband-guard](https://github.com/vc-teahouse/Baseband-guard) | vc-teahouse |
+| [NTSync](https://docs.kernel.org/userspace-api/ntsync.html) | Elizabeth Figura (CodeWeavers), Android backport by [luigimak](https://github.com/luigimak) |
+| [Droidspaces](https://github.com/ravindu644/Droidspaces-OSS) | Ravindu Deshan (ravindu644), KMI-safe SYSVIPC patches by [nullptr-t-oss](https://github.com/nullptr-t-oss) and [lateautumn233](https://github.com/lateautumn233) |
+| Extra optimisation patches | [Sultan Alsawaf](https://github.com/kerneltoast), [Panchajanya1999](https://github.com/Panchajanya1999), [ztc1997](https://github.com/ztc1997), Arjan van de Ven and others |
+| [ZyC Clang](https://github.com/ZyCromerZ/Clang) | ZyCromerZ, the base of [our Clang fork](https://github.com/Bouteillepleine/Clang) used for the Qualcomm 6.1, 6.6 and 6.12 builds |
+| [Re-Kernel](https://github.com/Sakion-Team/Re-Kernel) | Sakion Team |
+| Testing | Community testers and contributors |
 
 To support fatalcoder524, author of the upstream WildKernels framework: [PayPal](https://paypal.me/fatalcoder524), or UPI via [Telegram](https://t.me/anonymous_yolo).
 
