@@ -4,11 +4,11 @@
     "sha": "27f6c02a92446178d48e685abb76899e4be0562d"
   },
   "susfs": {
-    "gki-android12-5.10": "3fae6ad608156a8bd3b354151283026349f7da08",
-    "gki-android13-5.15": "938c1b80d8e361e5d0a42fcb2c34bb1769c24aad",
-    "gki-android14-6.1": "3861d6ae36403d6bcc89187aaf81e6670e76a8e0",
-    "gki-android15-6.6": "08345608b542614237f86a4fa351c5b29af25071",
-    "gki-android16-6.12": "31aa0111a7ec3e6eaf7f02a9bf6fdb9a88b65c19"
+    "gki-android12-5.10": "6f9968f20f0afa11a21f40ed159262c3b3881c73",
+    "gki-android13-5.15": "50603784323cff57fac4bd751429c6b7b88b83dd",
+    "gki-android14-6.1": "a660a45bb3c41394d62a91b505e003f0ee6c59f5",
+    "gki-android15-6.6": "5391c3b97e52e2b3554893cec6ee57f9f921dd61",
+    "gki-android16-6.12": "89d77f3575e626ee6ad9f820de5b8ee24ca87951"
   },
   "vpnhide": {
     "ref": "main",
