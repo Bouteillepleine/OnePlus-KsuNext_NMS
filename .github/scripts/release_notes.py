@@ -12,6 +12,33 @@ ICONS = [("susfs", "🧷 SUSFS"), ("nms", "🫥 NoMount"), ("vpnhide", "🕵️ 
          ("unicode", "🔧 Unicode Fix"), ("ds", "💻 Droidspaces"), ("ntsync", "🔃 NTSync"), ("bore", "🧠 BORE"),
          ("adios", "💾 ADIOS"), ("afdo", "📈 AutoFDO"), ("mlgo", "🤖 MLGO"), ("oryon", "🐉 Oryon"), ("opt", "⚡ Opt")]
 
+T = {
+    "en": {"susfs_off": "off", "cve": "CVE fixes", "list": "list", "sched": "Schedulers",
+           "bore_off": "BORE (off until `sched_bore` = 1)", "adios": ", default I/O scheduler",
+           "every": "On every kernel", "every_v": "WireGuard · KMI check vs stock (result in each build's summary)",
+           "opt": "Optimisation", "opt_v": "%s · per-device codegen in the 📈 🤖 🐉 icons", "notes": "feature notes",
+           "debug": "Debug", "debug_v": "`debug_<device>.zip` per device in the Assets (vmlinux, System.map, Module.symvers)",
+           "run": "Run",
+           "mgr": "Manager. Install this one, and don't let it update itself past this kernel",
+           "spoof": "Same manager under a random package name", "one": ". Install one of the two",
+           "nomgr": "Manager | Not attached: no upstream build matches driver %s. Take one built for it from [%s releases](%s)",
+           "nms": "NoMount Suite, optional. One metamodule at a time",
+           "rk": "Re-Kernel module for app freezers, one per device: pick the one named like your kernel ZIP",
+           "sum": "SHA256 of every file", "file": "| File | What it is |"},
+    "zh": {"susfs_off": "关闭", "cve": "CVE 修复", "list": "列表", "sched": "调度器",
+           "bore_off": "BORE（`sched_bore` = 1 前关闭）", "adios": "，默认 I/O 调度器",
+           "every": "所有内核", "every_v": "WireGuard · 对比原厂的 KMI 检查（结果见各构建摘要）",
+           "opt": "优化", "opt_v": "%s · 各机型代码生成见 📈 🤖 🐉 图标", "notes": "功能说明",
+           "debug": "调试", "debug_v": "每个机型一个 `debug_<device>.zip`（vmlinux、System.map、Module.symvers）",
+           "run": "运行",
+           "mgr": "管理器。请安装此版本，并且不要让它自动更新到超出本内核的版本",
+           "spoof": "同一管理器，使用随机包名", "one": "。二选一安装",
+           "nomgr": "管理器 | 未附带：没有与驱动 %s 匹配的上游构建，请从 [%s Releases](%s) 获取与之匹配的版本",
+           "nms": "NoMount Suite，可选。同一时间只能启用一个元模块",
+           "rk": "Re-Kernel 模块（用于应用冻结工具），每个机型一个：选择与内核 ZIP 机型同名的那个",
+           "sum": "所有文件的 SHA256", "file": "| 文件 | 说明 |"},
+}
+
 
 def on(v):
     return v is True or str(v).lower() == "true"
@@ -39,6 +66,32 @@ def codegen(z):
     except OSError:
         pass
     return d
+
+
+def build_rows(lang, ver):
+    t = T[lang]
+    ref, sha = E("RN_KSU_REF"), E("RN_KSU_RESOLVED_HASH")
+    rootv = ("`%s`" % ref) if re.fullmatch(r"[0-9a-f]{40}", ref) else "`%s` @ `%s`" % (ref, sha[:8] or "?")
+    mod, cves = E("MOD_VER"), E("RN_CVE_COUNT")
+    rows = ["| | |", "|---|---|", "| %s | %s · %s |" % (ROOT, rootv, ver),
+            "| NoMount | %s%s |" % (E("NOMOUNT_VERSION"), " · Suite " + mod if mod else ""),
+            "| SUSFS | %s |" % (E("SUSFS_VER") or t["susfs_off"])]
+    if cves:
+        rows.append("| %s | %s · %s%s |" % (t["cve"], cves, E("RN_CVE_PER"), doc("docs/cve.md", t["list"])))
+    sched = []
+    if on(E("RN_ENABLE_BORE")):
+        sched.append("BORE" if on(E("RN_BORE_DEFAULT_ON")) else t["bore_off"])
+    if on(E("RN_ENABLE_ADIOS")):
+        sched.append(("ADIOS " + E("RN_ADIOS_VER")).strip() + t["adios"])
+    if sched:
+        rows.append("| %s | %s |" % (t["sched"], " · ".join(sched)))
+    rows += ["| %s | %s |" % (t["every"], t["every_v"]),
+             "| %s | %s%s |" % (t["opt"], t["opt_v"] % E("RN_OPTIMIZE_LEVEL", "O2"), doc("docs/features.md", t["notes"]))]
+    if on(E("RN_DEBUG")):
+        rows.append("| %s | %s |" % (t["debug"], t["debug_v"]))
+    date = E("RN_RUN_DATE") or subprocess.run(["date", "-u", "+%Y-%m-%d %H:%M UTC"], capture_output=True, text=True).stdout.strip()
+    rows.append("| %s | [%s](%s/actions/runs/%s) · %s |" % (t["run"], E("GITHUB_RUN_ID"), BASE, E("GITHUB_RUN_ID"), date))
+    return rows
 
 
 def notes():
@@ -72,8 +125,16 @@ def notes():
         rows.append("| %s | %s | `%s` | %s |" % (link, d["kv"], banner, cell))
 
     n = len(devs)
-    out = ["# " + E("RELEASE_TITLE"), ""]
+    ver = devs[0]["ver"]
     cves = E("RN_CVE_COUNT")
+    cl = E("RN_CHANGELOG")
+    cl = cl if cl and os.path.exists(cl) and os.path.getsize(cl) else ""
+    cl_zh = re.sub(r"\.md$", ".zh.md", cl) if cl else ""
+    cl_zh = cl_zh if cl_zh and os.path.exists(cl_zh) and os.path.getsize(cl_zh) else ""
+    note = subprocess.run([sys.executable, ".github/scripts/firmware_note.py"] + fw, capture_output=True, text=True).stdout.strip()
+    readme_zh = "%s/blob/%s/README_zh.md" % (BASE, E("GITHUB_REF_NAME", "master")) if os.path.exists("README_zh.md") else BASE + "#readme"
+
+    out = ["# " + E("RELEASE_TITLE"), ""]
     out += ["OnePlus kernels for OxygenOS and ColorOS 16 and 17: %s root, %sBORE and ADIOS, BBRv3%s. "
             "NoMount is built in and stays off until you install its module." %
             (ROOT, "SUSFS, " if susfs else "", " and %s critical CVE fixes" % cves if cves else ""), ""]
@@ -83,67 +144,59 @@ def notes():
             "| Your device's `AK3_…zip` from [Downloads](#-downloads-%d)<br>One manager APK from [Other files](#-other-files) "
             "| 1. Flash the ZIP with [Kernel Flasher](%s)<br>2. Install the manager APK<br>3. Reboot<br>Details: [README](%s#readme) |"
             % (n, KF, BASE), ""]
-    cl = E("RN_CHANGELOG")
-    if cl and os.path.getsize(cl):
+
+    zh = ["<details>", "<summary><b>简体中文</b></summary>", "",
+          "一加内核，适用于 OxygenOS 与 ColorOS 16、17：%s root、%sBORE 与 ADIOS、BBRv3%s。内核内置 NoMount，未安装其模块时不会启用。"
+          % (ROOT, "SUSFS、" if susfs else "", "，以及 %s 个高危 CVE 修复" % cves if cves else ""), "",
+          "> ⚠️ 自定义内核可能导致硬件密钥认证失效（Google Wallet、Play Integrity STRONG、部分银行应用）。刷入前请备份原厂 `boot.img`。", "",
+          "| ⬇️ 下载 | 📲 安装 |", "|---|---|",
+          "| 从 [Downloads](#-downloads-%d) 选择你机型的 `AK3_…zip`<br>从下方「其他文件」选择一个管理器 APK "
+          "| 1. 用 [Kernel Flasher](%s) 刷入 ZIP<br>2. 安装管理器 APK<br>3. 重启<br>详见：[中文 README](%s) |" % (n, KF, readme_zh), ""]
+    if cl_zh:
+        zh += ["### 📝 更新内容", "", open(cl_zh, encoding="utf-8").read().strip(), ""]
+    if note:
+        zh += ["### 🔁 同固件内核", "", "见上方英文表格：表中内核的 `uname -r` 与原厂固件一致，Play Integrity 保持通过。", ""]
+    zh += ["### 🧰 其他文件", "", "<!--OTHER_FILES_ZH-->", "", "### 🔧 构建", ""] + build_rows("zh", ver) + ["", "</details>", ""]
+    out += zh
+
+    if cl:
         out += ["## 📝 What changed", "", open(cl, encoding="utf-8").read().strip(), ""]
-    note = subprocess.run([sys.executable, ".github/scripts/firmware_note.py"] + fw, capture_output=True, text=True).stdout.strip()
     if note:
         out += [note, ""]
     out += ["## 🧰 Other files", "", "<!--OTHER_FILES-->", ""]
     out += ["## 📦 Downloads (%d)" % n, "", "<details>", "<summary>Pick your device</summary>", "",
             "**Feature key:** " + " · ".join(i for _, i in ICONS if i in used), "",
             "| Model | Kernel Version | Must match your `uname -r` | Features |", "|---|---|---|---|"] + rows + ["", "</details>", ""]
-
-    ref, sha = E("RN_KSU_REF"), E("RN_KSU_RESOLVED_HASH")
-    rootv = ("`%s`" % ref) if re.fullmatch(r"[0-9a-f]{40}", ref) else "`%s` @ `%s`" % (ref, sha[:8] or "?")
-    rootv += " · " + devs[0]["ver"]
-    mod = E("MOD_VER")
-    sched = []
-    if on(E("RN_ENABLE_BORE")):
-        sched.append("BORE" + ("" if on(E("RN_BORE_DEFAULT_ON")) else " (off until `sched_bore` = 1)"))
-    if on(E("RN_ENABLE_ADIOS")):
-        sched.append(("ADIOS " + E("RN_ADIOS_VER")).strip() + ", default I/O scheduler")
-    out += ["## 🔧 Build", "", "| | |", "|---|---|", "| %s | %s |" % (ROOT, rootv),
-            "| NoMount | %s%s |" % (E("NOMOUNT_VERSION"), " · Suite " + mod if mod else ""),
-            "| SUSFS | %s |" % (susfs or "off")]
-    if cves:
-        out.append("| CVE fixes | %s · %s%s |" % (cves, E("RN_CVE_PER"), doc("docs/cve.md", "list")))
-    if sched:
-        out.append("| Schedulers | %s |" % " · ".join(sched))
-    out += ["| On every kernel | WireGuard · KMI check vs stock (result in each build's summary) |",
-            "| Optimisation | %s · per-device codegen in the 📈 🤖 🐉 icons%s |" % (E("RN_OPTIMIZE_LEVEL", "O2"), doc("docs/features.md", "feature notes"))]
-    if on(E("RN_DEBUG")):
-        out.append("| Debug | `debug_<device>.zip` per device in the Assets (vmlinux, System.map, Module.symvers) |")
-    out += ["| Run | [%s](%s/actions/runs/%s) · %s |" % (E("GITHUB_RUN_ID"), BASE, E("GITHUB_RUN_ID"),
-            subprocess.run(["date", "-u", "+%Y-%m-%d %H:%M UTC"], capture_output=True, text=True).stdout.strip()), ""]
+    out += ["## 🔧 Build", ""] + build_rows("en", ver) + [""]
     out += ["Credits and full docs: [README](%s#readme)." % BASE]
     return "\n".join(out) + "\n"
 
 
-def other_files(path):
-    t = open(path, encoding="utf-8").read()
+def file_rows(lang):
+    t = T[lang]
     apks = sorted(os.path.basename(a) for a in glob.glob("managers/*.apk"))
-    rows = []
+    rows = [t["file"], "|---|---|"]
     both = any("spoofed" in a for a in apks) and any("spoofed" not in a for a in apks)
     for a in sorted(apks, key=lambda a: "spoofed" in a):
-        if "spoofed" in a:
-            what = "Same manager under a random package name" + (". Install one of the two" if both else "")
-        else:
-            what = "Manager. Install this one, and don't let it update itself past this kernel"
+        what = (t["spoof"] + (t["one"] if both else "")) if "spoofed" in a else t["mgr"]
         rows.append("| [%s](%s/%s) | %s |" % (a, DL, a, what))
     if not apks:
         v = (zips() or [{"ver": "?"}])[0]["ver"]
-        rows.append("| Manager | Not attached: no upstream build matches driver %s. Take one built for it from [%s releases](%s) |"
-                    % (v, ROOT, E("RN_MGR_RELEASES")))
+        rows.append("| " + t["nomgr"] % (v, ROOT, E("RN_MGR_RELEASES")) + " |")
     ma = E("MOD_ASSET")
     if ma:
         url = "%s/%s" % (DL, ma) if on(E("MOD_MIRRORED")) else E("MOD_URL")
-        rows.append("| [%s](%s) | NoMount Suite, optional. One metamodule at a time |" % (ma, url))
+        rows.append("| [%s](%s) | %s |" % (ma, url, t["nms"]))
     if glob.glob(ART + "/ReKernel_*.zip"):
-        rows.append("| `ReKernel_<device>_….zip` | Re-Kernel module for app freezers, one per device: pick the one named like your kernel ZIP |")
+        rows.append("| `ReKernel_<device>_….zip` | %s |" % t["rk"])
     if os.path.exists("00_CHECKSUMS.txt"):
-        rows.append("| [00_CHECKSUMS.txt](%s/00_CHECKSUMS.txt) | SHA256 of every file |" % DL)
-    t = t.replace("<!--OTHER_FILES-->", "\n".join(["| File | What it is |", "|---|---|"] + rows))
+        rows.append("| [00_CHECKSUMS.txt](%s/00_CHECKSUMS.txt) | %s |" % (DL, t["sum"]))
+    return "\n".join(rows)
+
+
+def other_files(path):
+    t = open(path, encoding="utf-8").read()
+    t = t.replace("<!--OTHER_FILES-->", file_rows("en")).replace("<!--OTHER_FILES_ZH-->", file_rows("zh"))
     open(path, "w", encoding="utf-8").write(t)
     print(t)
 

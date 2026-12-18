@@ -1,0 +1,7 @@
+- **新机型：** OnePlus 11R（5.10.246）、15R（6.12.58）、Nord CE4（5.15.197）、Nord CE5（6.1.172）、Nord CE6（6.1.157）、Pad Pro（6.1.141）、Turbo 6（6.6.118）与 Turbo 6V（6.1.157）。
+- <mark>**VPNHide（新增，可选）：**</mark>按 UID 过滤内核自身的应答，对选定应用隐藏 VPN。所有机型默认关闭。需要 [VPNHide Next](https://github.com/soranerai/vpnhide_next) 的守护进程与 LSPosed 应用才能隐藏任何内容；它还会新增固定的 `/dev/vpnhide_ctrl` 节点，因此只刷内核、不装用户态组件反而更容易被检测。
+- **固定来源：** `.github/pins.json` 固定了 root 管理器（KernelSU Next `dev` @ `8d5f83e6`）、VPNHide 后端（`6022782`）以及各 KMI 的 SUSFS 提交（均为 v2.4.0）· 重新构建同一标签将使用相同来源。
+- **SUSFS v2.4.0** 在所有内核上更新到 2026-12-13 的提交（KernelSU 同步、符号列表更新）。
+- **CVE-2026-63808**（exfat）通过第二个变体，现在也适用于 5.10 与 6.1 · 仍为 25 个独立修复，各内核数量不变。
+- **KernelSU Next** 更新到 `8d5f83e6`（android17-6.18 LKM 构建）· 重新同步 SUSFS 修复补丁、修复 allowlist 并刷新文件哈希。
+- **5.10 GKI：** oplus binder 描述符 KABI 钩子。
