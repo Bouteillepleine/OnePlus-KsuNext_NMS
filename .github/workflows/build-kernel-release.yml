@@ -1188,6 +1188,8 @@ jobs:
           RN_KSU_RESOLVED_HASH: ${{ needs.set-op-model.outputs.ksu_resolved_hash }}
           RN_OPTIMIZE_LEVEL: ${{ inputs.optimize_level }}
           RN_ENABLE_BORE: ${{ inputs.enable_bore }}
+          RN_ENABLE_AFDO: ${{ inputs.enable_afdo }}
+          RN_ENABLE_MLGO: ${{ inputs.enable_mlgo }}
           RN_BORE_DEFAULT_ON: ${{ inputs.bore_default_on }}
           RN_SUSFS_VERSION: ${{ needs.set-op-model.outputs.susfs_version }}
           RN_PATCHES_REF: ${{ inputs.patches_ref || 'main' }}
