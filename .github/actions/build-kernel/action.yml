@@ -946,6 +946,17 @@ runs:
         sed -i 's/protected_modules = \[.*\]/protected_modules = []/' common/modules.bzl || true
         echo "::endgroup::"
 
+    - name: Trust the stock GKI module certs (6.18)
+      shell: bash
+      run: |
+        set -euo pipefail
+        [ "$KERNEL_VER" = 6.18 ] || { echo "not 6.18, skipping"; exit 0; }
+        # Each OP16 firmware's system_dlkm is signed by that GKI build's key (152-157,
+        # 201, 301). Unverified importers of their protected exports get -EACCES.
+        cp "$GITHUB_WORKSPACE/.github/certs/op16-gki-module-certs.pem" "$COMMON_KERNEL_FOLDER/certs/op16_gki_certs.pem"
+        echo 'CONFIG_SYSTEM_TRUSTED_KEYS="certs/op16_gki_certs.pem"' >> "$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig"
+        echo "trusting $(grep -c 'BEGIN CERTIFICATE' "$COMMON_KERNEL_FOLDER/certs/op16_gki_certs.pem") GKI module certs"
+
     - name: Fix OPlus duplicate exports
       shell: bash
       run: bash "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/fix_oplus_duplicate_exports.sh"
