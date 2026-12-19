@@ -2055,6 +2055,10 @@ runs:
         else
           patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/droidspaces/0001-Return-ghost-task-if-task-is-null-and-is-requested-b.patch"
         fi
+
+        echo "Capping pid_max at 32768 (oplus_bsp_sched_assist indexes a 32768-entry table by pid)"
+        sed -i -E 's/^((static )?int pid_max_max = )PID_MAX_LIMIT;/\1PID_MAX_DEFAULT;/' kernel/pid.c
+        grep -qE '^(static )?int pid_max_max = PID_MAX_DEFAULT;' kernel/pid.c
         
         cat >> "$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig" <<EOF
         CONFIG_SYSVIPC=y
