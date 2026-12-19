@@ -2,6 +2,8 @@ import glob, json, os, re, subprocess, sys
 
 E = lambda k, d="": os.environ.get(k) or d
 ART = "downloaded-artifacts"
+ORYON_BRANCHES = {"nms/sm8750", "nms/sm8850", "nms/sm8845"}
+AFDO_BRANCHES = ORYON_BRANCHES | {"nms/mt6991", "nms/sm8735", "nms/mt6789", "nms/mt6993", "nms/art"}
 ROOT = E("RN_ROOT_NAME", "KernelSU")
 BASE = "%s/%s" % (E("GITHUB_SERVER_URL", "https://github.com"), E("GITHUB_REPOSITORY"))
 DL = "%s/releases/download/%s" % (BASE, E("NEW_TAG"))
@@ -58,15 +60,11 @@ def doc(path, text):
     return " · [%s](%s/blob/%s/%s)" % (text, BASE, E("GITHUB_REF_NAME", "master"), path) if os.path.exists(path) else ""
 
 
-def codegen(z):
-    d = {}
-    try:
-        for l in open("%s/%s.codegen" % (ART, z)):
-            k, _, v = l.strip().partition("=")
-            d[k] = on(v)
-    except OSError:
-        pass
-    return d
+def mlgo_clang(c):
+    if c.get("zyc_compiler"):
+        return True
+    m = re.search(r"clang-r(\d+)", c.get("c_compiler") or "")
+    return bool(m) and int(m.group(1)) >= 510928
 
 
 def build_rows(lang, ver):
@@ -106,12 +104,13 @@ def notes():
     for d in sorted(devs, key=lambda d: d["model"] + "_" + d["kv"]):
         full_kv = d["kv"].split("-", 1)[-1]
         c = by.get("%s-%s" % (d["model"], full_kv)) or by.get(d["model"]) or {}
-        cg = codegen(d["zip"])
+        br, kver = c.get("branch", ""), str(c.get("kernel_version", ""))
         f = {"susfs": bool(susfs), "nms": on(c.get("NMS")), "vpnhide": on(c.get("vpnhide")), "hmbird": on(c.get("hmbird")),
              "bbr": on(c.get("bbr")) or on(c.get("bbr3")), "bbg": on(c.get("bbg")), "ttl": on(c.get("ttl")),
              "ip_set": on(c.get("ip_set")), "unicode": on(c.get("unicode")), "ds": on(c.get("ds")),
              "ntsync": on(c.get("ntsync")), "bore": on(E("RN_ENABLE_BORE")), "adios": on(E("RN_ENABLE_ADIOS")),
-             "afdo": cg.get("afdo", False), "mlgo": cg.get("mlgo", False), "oryon": cg.get("oryon", False),
+             "afdo": on(E("RN_ENABLE_AFDO")) and kver != "6.6" and br in AFDO_BRANCHES,
+             "mlgo": on(E("RN_ENABLE_MLGO")) and mlgo_clang(c), "oryon": br in ORYON_BRANCHES,
              "opt": on(c.get("opt"))}
         icons = [i for k, i in ICONS if f[k]]
         used.update(icons)

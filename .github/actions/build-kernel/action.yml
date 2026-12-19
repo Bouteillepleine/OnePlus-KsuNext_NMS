@@ -2985,7 +2985,6 @@ runs:
         echo "KCPPFLAGS: ${KCPPFLAGS:0:150}..."
         if [ "$AFDO_ON" = true ]; then echo "AutoFDO: $AFDO_PROFILE"; else echo "AutoFDO: off"; fi
         echo "MLGO: $MLGO_ON (route: $MLGO_ROUTE)"
-        printf 'afdo=%s\nmlgo=%s\noryon=%s\n' "$AFDO_ON" "$MLGO_ON" "${ORYON_ON:-false}" > "$RUNNER_TEMP/codegen.txt"
         echo "Timestamp: $KBUILD_BUILD_TIMESTAMP"
         echo "Workspace: $WORKSPACE"
         
@@ -3654,25 +3653,6 @@ runs:
       with:
         name: ${{ env.ZIP_NAME }}
         path: ${{ env.ARTIFACTS_FOLDER }}/${{ env.ZIP_NAME }}
-        archive: false
-        compression-level: 0
-        retention-days: 7
-
-    - name: Record codegen flags
-      id: codegen
-      if: success() && steps.create_zip.conclusion == 'success'
-      shell: bash
-      run: |
-        n="${ZIP_NAME%.zip}.codegen"
-        cp "$RUNNER_TEMP/codegen.txt" "${{ env.ARTIFACTS_FOLDER }}/$n" 2>/dev/null || : > "${{ env.ARTIFACTS_FOLDER }}/$n"
-        echo "name=$n" >> "$GITHUB_OUTPUT"
-
-    - name: Upload codegen flags
-      if: success() && steps.codegen.conclusion == 'success'
-      uses: actions/upload-artifact@v7
-      with:
-        name: ${{ steps.codegen.outputs.name }}
-        path: ${{ env.ARTIFACTS_FOLDER }}/${{ steps.codegen.outputs.name }}
         archive: false
         compression-level: 0
         retention-days: 7
