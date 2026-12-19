@@ -206,8 +206,7 @@ jobs:
           
           case "$input" in
             All)
-              # OP16 (A17) stays out until it boots.
-              jq_filter="map(select(.os_version == \"A16\"))"
+              jq_filter="map(select(.os_version == \"A16\" or .os_version == \"A17\"))"
               ;;
             android*-*.*)
               IFS='-' read -r av kv <<< "$input"
