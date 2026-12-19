@@ -7,6 +7,7 @@ AFDO_BRANCHES = ORYON_BRANCHES | {"nms/mt6991", "nms/sm8735", "nms/mt6789", "nms
 ROOT = E("RN_ROOT_NAME", "KernelSU")
 BASE = "%s/%s" % (E("GITHUB_SERVER_URL", "https://github.com"), E("GITHUB_REPOSITORY"))
 DL = "%s/releases/download/%s" % (BASE, E("NEW_TAG"))
+DOC_REF = E("NEW_TAG") or E("GITHUB_REF_NAME", "master")
 KF = "https://github.com/fatalcoder524/KernelFlasher/releases"
 KMI = (os.environ.get("RN_KMI") or "").lower() == "true"
 
@@ -57,7 +58,7 @@ def zips():
 
 
 def doc(path, text):
-    return " · [%s](%s/blob/%s/%s)" % (text, BASE, E("GITHUB_REF_NAME", "master"), path) if os.path.exists(path) else ""
+    return " · [%s](%s/blob/%s/%s)" % (text, BASE, DOC_REF, path) if os.path.exists(path) else ""
 
 
 def mlgo_clang(c):
@@ -132,9 +133,9 @@ def notes():
     cl_zh = re.sub(r"\.md$", ".zh.md", cl) if cl else ""
     cl_zh = cl_zh if cl_zh and os.path.exists(cl_zh) and os.path.getsize(cl_zh) else ""
     note = subprocess.run([sys.executable, ".github/scripts/firmware_note.py"] + fw, capture_output=True, text=True).stdout.strip()
-    readme_zh = "%s/blob/%s/README_zh.md" % (BASE, E("GITHUB_REF_NAME", "master")) if os.path.exists("README_zh.md") else BASE + "#readme"
+    readme_zh = "%s/blob/%s/README_zh.md" % (BASE, DOC_REF) if os.path.exists("README_zh.md") else BASE + "#readme"
 
-    UNAME = "%s/blob/%s/docs/uname.md" % (BASE, E("GITHUB_REF_NAME", "master"))
+    UNAME = "%s/blob/%s/docs/uname.md" % (BASE, DOC_REF)
     out = ["# " + E("RELEASE_TITLE"), ""]
     out += ["%s: %s root, %sBORE and ADIOS, BBRv3%s. "
             "NoMount is built in and stays off until you install its module." %
