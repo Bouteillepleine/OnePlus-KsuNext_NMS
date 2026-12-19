@@ -1,7 +1,7 @@
 name: NMS Upstream Canary
 
 # The builders clone every root implementation and every patch source at a
-# MOVING ref, and WildKernels/kernel_patches is pinned to nothing at all. Our
+# MOVING ref. Our
 # _ghost / _pathhide hunks live in the same functions theirs do (fs/open.c,
 # fs/stat.c, fs/proc/task_mmu.c, fs/proc/base.c, kernel/sys.c), and
 # apply_nomount_stack.sh runs at fuzz 0 - so an upstream edit does not corrupt
@@ -61,7 +61,6 @@ jobs:
           KernelSU-Next/KernelSU-Next#dev#KSUN root impl
           ShirkNeko/SukiSU-Ultra#main#SukiSU root impl
           Baka-SU/BakaSU#main#BakaSU root impl
-          WildKernels/kernel_patches#main#hooks + susfs, UNPINNED
           Bouteillepleine/kernel_patches#main#our _ghost/_pathhide/_hook
           Bouteillepleine/NoMount-Suite#main#Prism engine src
           vc-teahouse/Baseband-guard#main#baseband guard
