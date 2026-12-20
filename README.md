@@ -101,7 +101,7 @@ On `6.12.69` firmware you can also flash our `android16-6.12.81` or `android16-6
 
 Each release's `00_DOWNLOADS.md` lists every ZIP with its SHA256.
 
-OnePlus 16 (6.18) testers: see [op16-test-1](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/tag/op16-test-1).
+OnePlus 16 (6.18) testers: see [op16-test-2](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/tag/op16-test-2).
 
 ## Installation
 

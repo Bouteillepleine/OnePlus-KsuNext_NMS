@@ -73,11 +73,11 @@ OnePlus 16（6.18 内核）的测试内核已就绪。它还没有在真机上�
 
 - 固件：仅限国行 `17.0.2.301`。刷入前，`uname -r` 必须显示 `6.18.21-android17-5-g5489049a8442-ab16881216-4k`。
 - 内容：KernelSU Next + SUSFS。不含 NoMount，请不要安装 NoMount Suite。
-- [op16-test-1](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/tag/op16-test-1)：内核 ZIP、管理器，以及原厂 `17.0.2.301` 的 `boot.img`，以备还原。
+- [op16-test-2](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/tag/op16-test-2)：两个内核 ZIP（先刷 `B-safe`，能开机后再试 `A`）、管理器（test-1 的管理器不适用），以及原厂 `17.0.2.301` 的 `boot.img`，以备还原。
 
-1. 备份你自己的 `boot.img`。
+1. 如果曾以 LKM 模式安装过 KernelSU 或安装过 Magisk，先刷回 `17.0.2.301` 的原厂 `init_boot`。备份你自己的 `boot.img`。
 2. 用 Kernel Flasher 刷入内核 ZIP，安装管理器，然后重启。
-3. 如果无法开机：进入 fastboot，执行 `fastboot flash boot OP16_PYB110_17.0.2.301_CN01_stock_boot.img`。
+3. 如果无法开机：等待 3 分钟，记下是否自动重启。然后进入 fastboot，执行 `fastboot flash boot OP16_PYB110_17.0.2.301_CN01_stock_boot.img`，开机后立即运行 `adb bugreport`（保留失败那次启动的日志）并附在 Issue 中。
 
 请在 [Issues](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/issues) 中告诉我们：能否开机、root 是否正常，以及哪些功能异常（Wi-Fi、相机、指纹、基带、充电）。
 
