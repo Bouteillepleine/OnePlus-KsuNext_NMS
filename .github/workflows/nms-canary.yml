@@ -59,12 +59,18 @@ jobs:
             printf '%s %s %s (%s)\n' "$repo" "$ref" "$sha" "$note" >> heads.txt
           done <<'SOURCES'
           KernelSU-Next/KernelSU-Next#dev#KSUN root impl
-          ShirkNeko/SukiSU-Ultra#main#SukiSU root impl
-          Baka-SU/BakaSU#main#BakaSU root impl
           Bouteillepleine/kernel_patches#main#our _ghost/_pathhide/_hook
           Bouteillepleine/NoMount-Suite#main#Prism engine src
           vc-teahouse/Baseband-guard#main#baseband guard
           SOURCES
+          while IFS='#' read -r proj ref note; do
+            [ -n "$proj" ] || continue
+            sha=$(curl -fsS "https://gitlab.com/api/v4/projects/${proj/\//%2F}/repository/commits/$ref" 2>/dev/null | jq -r '.id // empty' || true)
+            [ -n "$sha" ] || sha=UNREACHABLE
+            printf '%s %s %s (%s)\n' "$proj" "$ref" "$sha" "$note" >> heads.txt
+          done <<'GITLAB'
+          simonpunk/susfs4ksu#gki-android16-6.12#susfs kernel patch, UNPINNED
+          GITLAB
           echo '--- tracked upstream HEADs ---'
           cat heads.txt
           if grep -q UNREACHABLE heads.txt; then
@@ -110,7 +116,8 @@ jobs:
             done < <(grep UNREACHABLE heads.txt || true)
             [ "$unseen" = 0 ] || exit 1
             sort -o now.cmp now.cmp
-            sort heads.prev > prev.cmp
+            awk '{print $1" "$2" "}' heads.txt > tracked.txt
+            sort heads.prev | grep -F -f tracked.txt > prev.cmp || true
           else
             cp heads.txt now.cmp
             : > prev.cmp
@@ -143,6 +150,9 @@ jobs:
         if: steps.decide.outputs.moved == 'yes'
         run: |
           set -eu
+          before="$(gh run list --repo '${{ github.repository }}' \
+                      --workflow build-kernel-release.yml --limit 30 \
+                      --json databaseId --jq '[.[].databaseId] | join(" ")')"
           gh workflow run build-kernel-release.yml \
             --repo '${{ github.repository }}' \
             --ref '${{ github.ref_name }}' \
@@ -152,7 +162,27 @@ jobs:
             -f ksu_options="$KSU_OPTIONS" \
             -f susfs_ref=auto \
             -f optimize_level=O2
-          echo "dispatched $CANARY_TARGET"
+          # `gh workflow run` exits 0 on a dispatch GitHub then drops: the 05:21Z run on
+          # 2026-11-15 was green on this step and created no build at all, and "Record the
+          # new HEADs" wrote the baseline anyway -- which marked SukiSU 5b6262e8's drift
+          # as checked with nothing ever compiled, and the next run read quiet. Only a run
+          # id proves the dispatch landed, and failing here keeps the baseline untouched
+          # so the same drift is dispatched again next time.
+          new=""
+          for _ in $(seq 1 15); do
+            sleep 4
+            for id in $(gh run list --repo '${{ github.repository }}' \
+                          --workflow build-kernel-release.yml --limit 30 \
+                          --json databaseId --jq '.[].databaseId'); do
+              case " $before " in
+                *" $id "*) ;;
+                *) new="$id"; break 2 ;;
+              esac
+            done
+          done
+          [ -n "$new" ] || { echo "::error::dispatch created no build run; baseline left untouched"; exit 1; }
+          echo "dispatched $CANARY_TARGET as run $new"
+          echo "${{ github.server_url }}/${{ github.repository }}/actions/runs/$new"
 
       - name: Record the new HEADs
         if: steps.decide.outputs.moved == 'yes'
