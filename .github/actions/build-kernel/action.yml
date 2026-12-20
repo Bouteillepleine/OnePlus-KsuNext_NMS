@@ -2278,7 +2278,10 @@ runs:
         PATCHFILE="$MODDIR/0001-module-Add-module-intercept-and-overlay-mechanism-${ANDROID_VER}-${KERNEL_VER}.patch"
         payloads=()
         KO="$MODDIR/modules/inte_${ANDROID_VER}-${KERNEL_VER}.ko"
-        if [ -f "$KO" ]; then payloads+=("$KO|inte.ko"); else echo "No committed inte.ko for ${ANDROID_VER}-${KERNEL_VER}"; fi
+        KMI_GEN=$(sed -n 's/^KMI_GENERATION=//p' "$COMMON_KERNEL_FOLDER/build.config.constants" 2>/dev/null || true)
+        if [ ! -f "$KO" ]; then echo "No committed inte.ko for ${ANDROID_VER}-${KERNEL_VER}"
+        elif [ "$KMI_GEN" != 6 ]; then echo "inte.ko is KMI gen 6, this tree is gen ${KMI_GEN:-unknown}; not embedding"
+        else payloads+=("$KO|inte.ko"); fi
         if [ ${#payloads[@]} -eq 0 ]; then
           echo "No module_overlay payloads; skipping."
           exit 0
