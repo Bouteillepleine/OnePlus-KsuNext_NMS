@@ -1,5 +1,5 @@
 # 📱 OnePlusOSS Kernel Tracker
-> **Last Update:** Sun Dec 13 04:53:22 UTC 2026 (UTC)
+> **Last Update:** Sun Dec 20 03:05:25 UTC 2026 (UTC)
 Weekly automated report for OnePlus Kernel branches.
 ### 📓 Kernel Manifests Report
 <details><summary><b>kernel_manifest</b></summary>
