@@ -592,7 +592,6 @@ runs:
           if [ "$download_success" = true ]; then
             echo "Extracting to $ZYC_DIR ..."
             if tar -xzf "$TEMP_TAR" -C "$ZYC_DIR" 2>/dev/null; then
-              tar -xzf "$TEMP_TAR" -C "$ZYC_DIR" 2>/dev/null || true
               rm -f "$TEMP_TAR"
               
               if [ -x "$ZYC_DIR/bin/clang" ]; then
@@ -3719,8 +3718,33 @@ runs:
 
         echo "::endgroup::"
 
-    - name: Save ccache cache
+    - name: Decide whether to save ccache
+      id: ccache-save-gate
       if: always() && steps.build_kernel_step.conclusion == 'success'
+      shell: bash
+      env:
+        RESTORED_KEY: ${{ steps.restore-ccache-cache.outputs.matched-key }}
+        SAVE_KEY: ${{ inputs.ksu_type }}-v4-${{ env.OP_MODEL }}-${{ env.OP_OS_VERSION }}-${{ env.KERNEL_FULL_VER }}-${{ env.CCACHE_FLAG_FP }}-${{ env.CLANG_VERSION_SHORT }}
+      run: |
+        set -euo pipefail
+        # A run restored from its own key that missed only a handful of objects
+        # would upload the same ~500 MiB back. The few steady misses recur anyway.
+        MAX_MISSES=8
+        stats="$(ccache --print-stats 2>/dev/null || true)"
+        misses="$(awk -F'\t' '$1=="cache_miss"{print $2}' <<<"$stats")"
+        save=true
+        if [ "$RESTORED_KEY" = "$SAVE_KEY" ] && [[ "$misses" =~ ^[0-9]+$ ]] && [ "$misses" -le "$MAX_MISSES" ]; then
+          save=false
+        fi
+        echo "save=$save" >> "$GITHUB_OUTPUT"
+        echo "restored: ${RESTORED_KEY:-none}"
+        echo "save key: $SAVE_KEY"
+        echo "misses: ${misses:-unknown} (skip at <= $MAX_MISSES on an exact restore) -> save=$save"
+        echo "non-zero counters:"
+        awk -F'\t' '$2!="0" && $1!~/timestamp|kibibyte|files_in_cache/' <<<"$stats" | sed 's/^/  /'
+
+    - name: Save ccache cache
+      if: always() && steps.build_kernel_step.conclusion == 'success' && steps.ccache-save-gate.outputs.save != 'false'
       uses: ./action-source/.github/actions/cache/save
       with:
         cache_path: ${{ env.CCACHE_DIR }}

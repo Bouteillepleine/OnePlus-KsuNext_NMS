@@ -28,10 +28,16 @@ inputs:
     type: boolean
     default: false
 
+outputs:
+  matched-key:
+    description: 'Key of the asset that was restored, empty if none'
+    value: ${{ steps.restore.outputs.matched-key }}
+
 runs:
   using: 'composite'
   steps:
     - name: Detect and Download Cache
+      id: restore
       shell: bash
       env:
         TARGET_REPO: "${{ github.repository }}"
@@ -308,6 +314,7 @@ runs:
           else
             echo "✅ Restore complete. ~${EXTRACTED_COUNT} file(s) in $CACHE_PATH"
           fi
+          echo "matched-key=${BASE_FILENAME#cache-}" >> "$GITHUB_OUTPUT"
 
           echo "::endgroup::"
           break
