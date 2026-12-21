@@ -518,7 +518,7 @@ jobs:
           cve_counts=""; cve_all=""
           cve_ref="${{ inputs.patches_ref || 'main' }}"
           cve_kmis=$(gh api "repos/Bouteillepleine/kernel_patches/contents/common/cve?ref=$cve_ref" --jq '.[] | select(.type == "dir") | .name' 2>/dev/null) || cve_kmis=""
-          for k in 5.10 5.15 6.1 6.6 6.12 6.18; do
+          for k in 5.10 5.15 6.1 6.6 6.12; do
             printf '%s\n' "$cve_kmis" | grep -qx "$k" || continue
             ids=$(gh api "repos/Bouteillepleine/kernel_patches/contents/common/cve/$k?ref=$cve_ref" \
                   --jq '[.[].name | select(test("^[0-9]{4}-CVE-[0-9]+-[0-9]+(\\.v[0-9]+)?\\.patch$")) | capture("^[0-9]{4}-(?<c>CVE-[0-9]+-[0-9]+)").c] | unique | .[]' 2>/dev/null) || { cve_counts=""; cve_all=""; break; }
@@ -1219,7 +1219,7 @@ jobs:
           RN_CVE_PER=""
           if [ -s "$CVE_TMP/table.md" ]; then
             RN_CVE_COUNT=$(grep -c '^| \[CVE-' "$CVE_TMP/table.md" || true)
-            RN_CVE_PER=$(awk -F'|' '/^\| \[CVE-/{n=split($4,k,"·"); for(i=1;i<=n;i++){gsub(/ /,"",k[i]); c[k[i]]++}} END{split("5.10 5.15 6.1 6.6 6.12 6.18",o," "); for(i=1;i<=6;i++) if(c[o[i]]) printf "%s%s: %d", (s++?" · ":""), o[i], c[o[i]]}' "$CVE_TMP/table.md")
+            RN_CVE_PER=$(awk -F'|' '/^\| \[CVE-/{n=split($4,k,"·"); for(i=1;i<=n;i++){gsub(/ /,"",k[i]); c[k[i]]++}} END{split("5.10 5.15 6.1 6.6 6.12",o," "); for(i=1;i<=5;i++) if(c[o[i]]) printf "%s%s: %d", (s++?" · ":""), o[i], c[o[i]]}' "$CVE_TMP/table.md")
           fi
           RN_ADIOS_VER=$(grep -m1 -ohE 'ADIOS_VERSION "[^"]+"' "$CVE_TMP"/kp/experimental/adios_ioscheduler_6.12.patch 2>/dev/null | cut -d'"' -f2 || true)
 
