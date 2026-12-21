@@ -979,6 +979,7 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
+        case "$OP_MODEL" in OP16-*) echo "OP16: no CVE backports"; exit 0 ;; esac
         D="$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/cve/$KERNEL_VER"
         [ -d "$D" ] || { echo "no CVE backport series for $KERNEL_VER"; exit 0; }
         cd "$COMMON_KERNEL_FOLDER"
