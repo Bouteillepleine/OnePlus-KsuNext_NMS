@@ -3004,6 +3004,8 @@ runs:
           echo ""
         fi
         
+        eval "$(bash "$GITHUB_WORKSPACE/.github/scripts/gkcache.sh" enable "$OUT/.config")"
+
         BUILD_START=$(date +%s)
         set -o pipefail
         
@@ -3709,6 +3711,7 @@ runs:
 
           ccache -c || true
           ccache --evict-older-than 10800s || true
+          if [ -d "$CCACHE_DIR/nms-gk" ]; then find "$CCACHE_DIR/nms-gk" -type f -mmin +180 -delete || true; fi
 
           echo "Size after cleanup:"
           du -sh "$CCACHE_DIR" || true
@@ -3732,8 +3735,16 @@ runs:
         MAX_MISSES=8
         stats="$(ccache --print-stats 2>/dev/null || true)"
         misses="$(awk -F'\t' '$1=="cache_miss"{print $2}' <<<"$stats")"
+        gk_misses=0
+        if [ -s "$RUNNER_TEMP/gk-stats" ]; then
+          gk_misses=$(tr -cd m < "$RUNNER_TEMP/gk-stats" | wc -c)
+          echo "genksyms cache: hits $(tr -cd h < "$RUNNER_TEMP/gk-stats" | wc -c), misses $gk_misses"
+        fi
+        for f in "$COMMON_KERNEL_FOLDER"/out/Module.symvers "$COMMON_KERNEL_FOLDER"/out/vmlinux.symvers; do
+          if [ -s "$f" ]; then echo "CRC fingerprint: $(sha256sum < "$f" | cut -c1-16) ($(basename "$f"))"; break; fi
+        done
         save=true
-        if [ "$RESTORED_KEY" = "$SAVE_KEY" ] && [[ "$misses" =~ ^[0-9]+$ ]] && [ "$misses" -le "$MAX_MISSES" ]; then
+        if [ "$RESTORED_KEY" = "$SAVE_KEY" ] && [[ "$misses" =~ ^[0-9]+$ ]] && [ "$misses" -le "$MAX_MISSES" ] && [ "$gk_misses" -le "$MAX_MISSES" ]; then
           save=false
         fi
         echo "save=$save" >> "$GITHUB_OUTPUT"
