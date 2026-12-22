@@ -22,7 +22,7 @@ T = {
            "every": "On every kernel", "every_v": "WireGuard · KMI check vs stock (result in each build's summary)",
            "opt": "Optimisation", "opt_v": "%s · per-device codegen in the 📈 🤖 🐉 icons", "notes": "feature notes",
            "debug": "Debug", "debug_v": "`debug_<device>.zip` per device in the Assets (vmlinux, System.map, Module.symvers)",
-           "run": "Run",
+           "commit": "Commit",
            "mgr": "Manager. Install this one, and don't let it update itself past this kernel",
            "spoof": "Same manager under a random package name", "one": ". Install one of the two",
            "nomgr": "Manager | Not attached: no upstream build matches driver %s. Take one built for it from [%s releases](%s)",
@@ -34,7 +34,7 @@ T = {
            "every": "所有内核", "every_v": "WireGuard · 对比原厂的 KMI 检查（结果见各构建摘要）",
            "opt": "优化", "opt_v": "%s · 各机型代码生成见 📈 🤖 🐉 图标", "notes": "功能说明",
            "debug": "调试", "debug_v": "每个机型一个 `debug_<device>.zip`（vmlinux、System.map、Module.symvers）",
-           "run": "运行",
+           "commit": "提交",
            "mgr": "管理器。请安装此版本，并且不要让它自动更新到超出本内核的版本",
            "spoof": "同一管理器，使用随机包名", "one": "。二选一安装",
            "nomgr": "管理器 | 未附带：没有与驱动 %s 匹配的上游构建，请从 [%s Releases](%s) 获取与之匹配的版本",
@@ -90,7 +90,8 @@ def build_rows(lang, ver):
     if on(E("RN_DEBUG")):
         rows.append("| %s | %s |" % (t["debug"], t["debug_v"]))
     date = E("RN_RUN_DATE") or subprocess.run(["date", "-u", "+%Y-%m-%d %H:%M UTC"], capture_output=True, text=True).stdout.strip()
-    rows.append("| %s | [%s](%s/actions/runs/%s) · %s |" % (t["run"], E("GITHUB_RUN_ID"), BASE, E("GITHUB_RUN_ID"), date))
+    built = E("GITHUB_SHA")
+    rows.append("| %s | [`%s`](%s/commit/%s) · %s |" % (t["commit"], built[:7], BASE, built, date))
     return rows
 
 
@@ -145,24 +146,24 @@ def notes():
     out += ["> [!WARNING]", "> A custom kernel can break hardware key attestation (Google Wallet, Play Integrity STRONG, "
             "some banking apps). Back up your stock `boot.img`.", ""]
     out += ["| ⬇️ Download | 📲 Install |", "|---|---|",
-            ("| Your KMI's `AK3_…zip` from [Downloads](#-downloads-%d)<br>One manager APK from [Other files](#-other-files) "
+            ("| Your KMI's `AK3_…zip` from **Downloads**<br>One manager APK from **Other files** "
              "| 1. Pick the kernel whose `uname -r` matches yours<br>2. Flash the ZIP with [Kernel Flasher](%s)<br>3. Install the manager APK"
              "<br>4. Reboot<br>5. Set your stock banner with `ksu_susfs set_uname` ([per-device strings](%s))<br>Details: [README](%s#readme) |"
-             % (n, KF, UNAME, BASE)) if KMI else
-            "| Your device's `AK3_…zip` from [Downloads](#-downloads-%d)<br>One manager APK from [Other files](#-other-files) "
+             % (KF, UNAME, BASE)) if KMI else
+            "| Your device's `AK3_…zip` from **Downloads**<br>One manager APK from **Other files** "
             "| 1. Flash the ZIP with [Kernel Flasher](%s)<br>2. Install the manager APK<br>3. Reboot<br>Details: [README](%s#readme) |"
-            % (n, KF, BASE), ""]
+            % (KF, BASE), ""]
 
     zh = ["<details>", "<summary><b>简体中文</b></summary>", "",
           "%s：%s root、%sBORE 与 ADIOS、BBRv3%s。内核内置 NoMount，未安装其模块时不会启用。"
           % ("每个 KMI 一个内核，适用于运行 OxygenOS 与 ColorOS 16、17 的一加手机与平板" if KMI else "一加内核，适用于 OxygenOS 与 ColorOS 16、17", ROOT, "SUSFS、" if susfs else "", "，以及 %s 个高危 CVE 修复" % cves if cves else ""), "",
           "> ⚠️ 自定义内核可能导致硬件密钥认证失效（Google Wallet、Play Integrity STRONG、部分银行应用）。刷入前请备份原厂 `boot.img`。", "",
           "| ⬇️ 下载 | 📲 安装 |", "|---|---|",
-          ("| 从 [Downloads](#-downloads-%d) 选择你 KMI 的 `AK3_…zip`<br>从下方「其他文件」选择一个管理器 APK "
+          ("| 从 **Downloads** 选择你 KMI 的 `AK3_…zip`<br>从下方「其他文件」选择一个管理器 APK "
            "| 1. 选择与你的 `uname -r` 匹配的内核<br>2. 用 [Kernel Flasher](%s) 刷入 ZIP<br>3. 安装管理器 APK<br>4. 重启"
-           "<br>5. 用 `ksu_susfs set_uname` 设置原厂版本信息（[各机型字符串](%s)）<br>详见：[中文 README](%s) |" % (n, KF, UNAME, readme_zh)) if KMI else
-          "| 从 [Downloads](#-downloads-%d) 选择你机型的 `AK3_…zip`<br>从下方「其他文件」选择一个管理器 APK "
-          "| 1. 用 [Kernel Flasher](%s) 刷入 ZIP<br>2. 安装管理器 APK<br>3. 重启<br>详见：[中文 README](%s) |" % (n, KF, readme_zh), ""]
+           "<br>5. 用 `ksu_susfs set_uname` 设置原厂版本信息（[各机型字符串](%s)）<br>详见：[中文 README](%s) |" % (KF, UNAME, readme_zh)) if KMI else
+          "| 从 **Downloads** 选择你机型的 `AK3_…zip`<br>从下方「其他文件」选择一个管理器 APK "
+          "| 1. 用 [Kernel Flasher](%s) 刷入 ZIP<br>2. 安装管理器 APK<br>3. 重启<br>详见：[中文 README](%s) |" % (KF, readme_zh), ""]
     if cl_zh:
         zh += ["### 📝 更新内容", "", open(cl_zh, encoding="utf-8").read().strip(), ""]
     if note:
