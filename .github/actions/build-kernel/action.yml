@@ -953,6 +953,10 @@ runs:
       shell: bash
       run: python3 -I "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/fix_oplus_task_struct_kabi.py"
 
+    - name: Fix OPlus sched_ext leak
+      shell: bash
+      run: python3 -I "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/fix_oplus_scx_leak.py"
+
     - name: Pin KABI type strings
       if: ${{ env.OP_KABI_PIN != '' }}
       shell: bash
