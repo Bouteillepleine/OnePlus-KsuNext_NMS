@@ -7,13 +7,17 @@ it imports; a missing symbol or a changed CRC stops it from loading.
 ABI sources: STG text (6.1+: gki/aarch64/abi.stg, android/abi_gki_aarch64.stg)
 and libabigail XML (5.10/5.15: android/abi_gki_aarch64.xml).
 Built side: Module.symvers or vmlinux.symvers. vmlinux.symvers lacks every symbol a
-GKI loadable module exports (bluetooth, can, zsmalloc...), so with it missing symbols
-are not judged; CRCs of what vmlinux exports still are.
+GKI loadable module exports (bluetooth, can, zsmalloc...), so with it the ABI symbols
+that are missing are only listed; CRCs of what vmlinux exports are still judged.
 
-usage: kmi_check.py ABI SYMVERS [REPORT]
+IMPORTS (.github/kmi/<kernel>-gen<N>-<qc|mtk>.tsv) is every kernel symbol the surveyed stock
+modules import, with the CRC they want and the sublevels whose firmware imports it. The
+ones of SUBLEVEL must be there; a sublevel without surveyed firmware uses the one below.
+
+usage: kmi_check.py ABI SYMVERS IMPORTS SUBLEVEL REPORT
 Prints one summary line on stdout; the symbol lists go to REPORT.
 Exit 0 when clean, 3 when a symbol is missing or a CRC changed (kmi_benign.tsv
-entries excepted), 2 when an input cannot be read or parsed.
+entries excepted) or a stock import is not met, 2 when an input cannot be read or parsed.
 """
 import fnmatch
 import os
@@ -53,6 +57,18 @@ def parse_symvers(path):
     return built
 
 
+def parse_imports(path, sublevel):
+    rows = []
+    for line in open(path, encoding="utf-8"):
+        if line.startswith("#") or not line.strip():
+            continue
+        crc, sym, subs, mod = line.rstrip("\n").split("\t")
+        rows.append((sym, int(crc, 16), mod, {int(x) for x in subs.split(",")}))
+    known = set().union(*(r[3] for r in rows))
+    at = max((x for x in known if x <= sublevel), default=min(known, default=0))
+    return [r[:3] for r in rows if at in r[3]], at
+
+
 def load_benign(model):
     """Symbols whose CRC change or absence is known not to matter for this model (kmi_benign.tsv)."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kmi_benign.tsv")
@@ -69,32 +85,40 @@ def load_benign(model):
 
 
 def main():
-    if len(sys.argv) < 3:
-        print("usage: kmi_check.py ABI SYMVERS [REPORT]", file=sys.stderr)
+    if len(sys.argv) != 6:
+        print("usage: kmi_check.py ABI SYMVERS IMPORTS SUBLEVEL REPORT", file=sys.stderr)
         return 2
     try:
         abi = parse_abi(sys.argv[1])
         built = parse_symvers(sys.argv[2])
-    except OSError as e:
+        need, at = parse_imports(sys.argv[3], int(sys.argv[4]))
+    except (OSError, ValueError) as e:
         print(f"kmi_check: {e}", file=sys.stderr)
         return 2
-    if not abi or not built:
-        print(f"kmi_check: nothing parsed (abi={len(abi)} built={len(built)})", file=sys.stderr)
+    if not abi or not built or not need:
+        print(f"kmi_check: nothing parsed (abi={len(abi)} built={len(built)} imports={len(need)})", file=sys.stderr)
         return 2
 
     vmlinux_only = sys.argv[2].endswith("vmlinux.symvers")
     benign_ok = load_benign(os.environ.get("OP_MODEL", ""))
-    allmissing = [] if vmlinux_only else sorted(n for n in abi if n not in built)
+    absent = sorted(n for n in abi if n not in built)
+    allmissing = [] if vmlinux_only else absent
     missing = [n for n in allmissing if n not in benign_ok]
     benign_missing = [n for n in allmissing if n in benign_ok]
     allchanged = sorted((n, abi[n], built[n]) for n in abi if n in built and built[n] != abi[n])
     changed = [c for c in allchanged if c[0] not in benign_ok]
     benign = [c for c in allchanged if c[0] in benign_ok]
+    unmet = [(n, c, m) for n, c, m in need if built.get(n) != c]
 
     lines = [f"ABI: {sys.argv[1]}", f"built: {sys.argv[2]}",
              f"{len(abi)} ABI symbols, {len(built)} exported, "
              + ("missing not judged (vmlinux.symvers), " if vmlinux_only else f"{len(missing)} missing, ")
-             + f"{len(changed)} CRC changed"]
+             + f"{len(changed)} CRC changed",
+             f"{len(need)} symbols imported by stock .{at} modules, {len(unmet)} not met"]
+    if unmet:
+        lines += ["", "stock module imports not met:"] + [
+            f"  {n}: {m} wants 0x{c:08x}, built has " + (f"0x{built[n]:08x}" if n in built else "no such symbol")
+            for n, c, m in unmet]
     if missing:
         lines += ["", "missing:"] + [f"  {n}" for n in missing]
     if benign_missing:
@@ -103,19 +127,21 @@ def main():
         lines += ["", "CRC changed but not used by any stock module (kmi_benign.tsv):"] + [f"  {n}: 0x{a:08x} != 0x{b:08x}  # {benign_ok[n]}" for n, a, b in benign]
     if changed:
         lines += ["", "CRC changed (abi != built):"] + [f"  {n}: 0x{a:08x} != 0x{b:08x}" for n, a, b in changed]
-    if len(sys.argv) > 3:
-        with open(sys.argv[3], "w", encoding="utf-8") as fh:
-            fh.write("\n".join(lines) + "\n")
+    if vmlinux_only and absent:
+        lines += ["", "ABI symbols vmlinux does not export (normally from GKI modules, not judged):"] + [f"  {n}" for n in absent]
+    with open(sys.argv[5], "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
 
     checked = sum(1 for n in abi if n in built)
     note = f" · {len(benign)} not used ({', '.join(n for n, _, _ in benign)})" if benign else ""
     if benign_missing:
         note += f" · {len(benign_missing)} absent on stock too"
+    stock = f"{len(need) - len(unmet)}/{len(need)} stock .{at} module imports met"
     if vmlinux_only:
-        print(f"{checked}/{len(abi)} ABI symbols in vmlinux · {len(changed)} CRC changed{note} (Image-only: module exports not built)")
+        print(f"{stock} · {checked}/{len(abi)} ABI symbols in vmlinux · {len(changed)} CRC changed{note} (Image-only: module exports not built)")
     else:
-        print(f"{len(abi)} ABI symbols · {len(missing)} missing · {len(changed)} CRC changed{note}")
-    return 3 if missing or changed else 0
+        print(f"{stock} · {len(abi)} ABI symbols · {len(missing)} missing · {len(changed)} CRC changed{note}")
+    return 3 if missing or changed or unmet else 0
 
 
 if __name__ == "__main__":

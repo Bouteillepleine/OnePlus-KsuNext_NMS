@@ -13,5 +13,9 @@
   "vpnhide": {
     "ref": "main",
     "sha": "6022782536db4febb159e57a4efa957c1a3512ee"
+  },
+  "bbg": {
+    "ref": "main",
+    "sha": "48d9fdea643bcb41d204541400e9d8656b97a54f"
   }
 }
