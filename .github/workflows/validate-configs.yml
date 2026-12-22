@@ -5,12 +5,14 @@ on:
     paths:
       - 'configs/**'
       - 'manifests/**'
+      - '.github/kmi/**'
       - '.github/scripts/validate_configs.py'
       - '.github/workflows/validate-configs.yml'
   pull_request:
     paths:
       - 'configs/**'
       - 'manifests/**'
+      - '.github/kmi/**'
       - '.github/scripts/validate_configs.py'
       - '.github/workflows/validate-configs.yml'
   workflow_dispatch:

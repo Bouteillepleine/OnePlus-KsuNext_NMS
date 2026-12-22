@@ -61,6 +61,11 @@ def check_configs(root: Path, errors: list[str]) -> dict[str, str]:
         if data.get("model") != path.stem:
             errors.append(f"{rel}: model must be {path.stem!r}")
 
+        # The KMI check needs what stock drivers import on this kernel and chip vendor.
+        vendor = "mtk" if str(data.get("soc")).startswith(("dimensity", "helio")) else "qc"
+        if not list((root / ".github/kmi").glob(f"{data.get('kernel_version')}-gen*-{vendor}.tsv")):
+            errors.append(f"{rel}: no stock import list .github/kmi/{data.get('kernel_version')}-gen*-{vendor}.tsv")
+
         manifest = data.get("manifest")
         if (
             not isinstance(manifest, str)

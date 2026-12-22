@@ -1626,19 +1626,7 @@ runs:
     - name: Add BBG
       if: ${{ env.OP_BBG == 'true' }}
       shell: bash
-      run: |
-        set -euo pipefail
-        echo "::group::Add BBG LSM"
-        cd "$KERNEL_PLATFORM_FOLDER"
-        echo "Adding BBG..."
-        if ! wget -O- https://github.com/vc-teahouse/Baseband-guard/raw/main/setup.sh | bash -s main; then
-          echo "::warning::BBG setup script failed, continuing anyway"
-        fi
-        echo "CONFIG_BBG=y" >> common/arch/arm64/configs/gki_defconfig
-        sed -i '/^config LSM$/,/^help$/{ /^[[:space:]]*default/ { /baseband_guard/! s/selinux/selinux,baseband_guard/ } }' common/security/Kconfig
-
-        echo "✅ BBG LSM added"
-        echo "::endgroup::"
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/add_bbg.sh"
 
     - name: Apply Other Patches
       shell: bash
@@ -3074,50 +3062,7 @@ runs:
       id: kmi_check
       if: ${{ always() && steps.build_kernel_step.outcome == 'success' }}
       shell: bash
-      run: |
-        # Compares the built kernel's exported symbol CRCs with the tree's GKI ABI and
-        # fails the job on a missing symbol or changed CRC, since either stops a stock
-        # vendor module from loading. kmi_benign.tsv lists the known-harmless ones.
-        set -euo pipefail
-        cd "$COMMON_KERNEL_FOLDER"
-        ABI=""
-        for f in gki/aarch64/abi.stg android/abi_gki_aarch64.stg android/abi_gki_aarch64.xml; do
-          [ -s "$f" ] && { ABI="$f"; break; }
-        done
-        SYMVERS=""
-        for f in out/Module.symvers out/vmlinux.symvers; do
-          [ -s "$f" ] && { SYMVERS="$f"; break; }
-        done
-        R="$RUNNER_TEMP/kmi_report.txt"
-        rc=0
-        if [ -z "$ABI" ] || [ -z "$SYMVERS" ]; then
-          s="not run (abi=${ABI:-none}, symvers=${SYMVERS:-none})"
-        else
-          s=$(python3 -I "$GITHUB_WORKSPACE/.github/scripts/kmi_check.py" "$ABI" "$SYMVERS" "$R") || rc=$?
-          if [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; then
-            s="not run (checker could not parse $ABI or $SYMVERS)"
-            rc=0
-          fi
-        fi
-        echo "KMI: $s"
-        [ -s "$R" ] && cat "$R"
-        echo "summary=$s" >> "$GITHUB_OUTPUT"
-        echo "KMI_SUMMARY=$s" >> "$GITHUB_ENV"
-        {
-          echo "### 🧬 KMI check (${OP_MODEL:-device})"
-          echo ""
-          echo "$s"
-          if [ -s "$R" ] && grep -qE '^(missing|CRC changed)' "$R"; then
-            echo ""
-            echo '```'
-            awk '/^(missing|CRC changed)/{on=1} on && n++ < 200' "$R"
-            echo '```'
-          fi
-        } >> "$GITHUB_STEP_SUMMARY"
-        if [ "$rc" -eq 3 ]; then
-          echo "::error::KMI broken on ${OP_MODEL:-device}: $s. Stock vendor modules that import these symbols would not load."
-          exit 1
-        fi
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/kmi_step.sh"
 
     - name: Droidspaces config check
       if: ${{ always() && env.OP_DS == 'true' && steps.build_kernel_step.outcome == 'success' }}
