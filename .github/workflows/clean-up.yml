@@ -315,7 +315,7 @@ jobs:
 
             // cache-<FLAVOUR>-v<N>-<MODEL>-<OS>-<android..>-<flagfp>-<clang>.tzst[.partXX]
             // <flagfp> is optional so pre-v4 names still parse and stay prunable.
-            const CACHE_SCHEMA = 4;
+            const CACHE_SCHEMA = 5;
             const KEY_RE = /^cache-([A-Za-z0-9]+)-v(\d+)-(.+)-(A\d+)-(android\d+-[\d.]+)(?:-([0-9a-f]{8}))?-([0-9a-f]+)\.(tzst|tar)(\.part[a-z]{2})?$/;
 
             let total = 0;
@@ -467,7 +467,7 @@ jobs:
               fs.readFileSync('configs_models.txt', 'utf8').split('\n').map(s => s.trim()).filter(Boolean)
             );
 
-            const CACHE_SCHEMA = 4;
+            const CACHE_SCHEMA = 5;
             const KEY_RE = /^cache-([A-Za-z0-9]+)-v(\d+)-(.+)-(A\d+)-(android\d+-[\d.]+)(?:-([0-9a-f]{8}))?-([0-9a-f]+)\.(tzst|tar)(\.part[a-z]{2})?$/;
 
             // A >2 GB cache is uploaded split as <base>.partaa/.partab. Those parts
@@ -509,7 +509,7 @@ jobs:
             };
 
             // superseded: within flavour+model+os+kernel+flagfp, the restore fallback key
-            // `<flavour>-v4-<model>-<os>-<kernel>-<flagfp>-` can only ever serve one asset,
+            // `<flavour>-v5-<model>-<os>-<kernel>-<flagfp>-` can only ever serve one asset,
             // so every extra clang rev is dead weight. An asset from an older key schema
             // is unreachable by any key the builder now emits, so it is superseded outright
             // -- without this, bumping the schema would strand a full bucket as dead weight.
