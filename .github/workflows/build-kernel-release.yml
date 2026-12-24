@@ -145,6 +145,7 @@ jobs:
       susfs_version: ${{ steps.set-matrix.outputs.susfs_version }}
       susfs_plan: ${{ steps.set-matrix.outputs.susfs_plan }}
       vpnhide_sha: ${{ steps.set-matrix.outputs.vpnhide_sha }}
+      patches_ref: ${{ steps.set-matrix.outputs.patches_ref }}
     env:
       GH_TOKEN: ${{ github.token }}
       GH_HTTP_TIMEOUT: 600
@@ -187,6 +188,17 @@ jobs:
             [[ "$vpnhide_sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::.github/pins.json vpnhide.sha is not a commit sha"; exit 1; }
           fi
           echo "vpnhide_sha=$vpnhide_sha" >> "$GITHUB_OUTPUT"
+
+          # One kernel_patches commit for every device in the run.
+          patches_in='${{ inputs.patches_ref }}'
+          patches_ref=""
+          for try in 1 2 3; do
+            patches_ref="$(gh api "repos/Bouteillepleine/kernel_patches/commits/${patches_in:-main}" --jq .sha)" && break
+            sleep $((try * 5))
+          done
+          [[ "$patches_ref" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::kernel_patches ref '${patches_in:-main}' not found"; exit 1; }
+          echo "kernel_patches: ${patches_in:-main} = $patches_ref"
+          echo "patches_ref=$patches_ref" >> "$GITHUB_OUTPUT"
           echo "ksu_options_normalized=$ksu_options_normalized" >> $GITHUB_OUTPUT
           
           echo "[" > matrix.json
@@ -516,7 +528,7 @@ jobs:
           # Fixes per KMI in the series this run builds against: unique NNNN-CVE-* patches,
           # plus the 6.12 rtmutex fix that has its own step. Empty on API failure.
           cve_counts=""; cve_all=""
-          cve_ref="${{ inputs.patches_ref || 'main' }}"
+          cve_ref="${{ steps.set-matrix.outputs.patches_ref }}"
           cve_kmis=$(gh api "repos/Bouteillepleine/kernel_patches/contents/common/cve?ref=$cve_ref" --jq '.[] | select(.type == "dir") | .name' 2>/dev/null) || cve_kmis=""
           for k in 5.10 5.15 6.1 6.6 6.12; do
             printf '%s\n' "$cve_kmis" | grep -qx "$k" || continue
@@ -547,7 +559,7 @@ jobs:
             echo "| 🧰 ADIOS | ${{ inputs.enable_adios && '✅ requested · per-device result below' || '❌' }} |"
             echo "| 🧠 BORE scheduler | ${{ inputs.enable_bore && '✅ requested' || '❌' }}${{ inputs.enable_bore && (inputs.bore_default_on && ' · active at boot' || ' · dormant, /proc/sys/kernel/sched_bore') || '' }}${{ inputs.enable_bore && ' · per-device result below' || '' }} |"
             echo "| ⚡ Codegen | AutoFDO + MLGO applied automatically wherever the tree ships a profile and the toolchain carries the model |"
-            echo "| 🛡️ CVE backports | ${cve_counts:+$cve_counts · }critical fixes from \`kernel_patches/common/cve/<kmi>\` @ \`${{ inputs.patches_ref || 'main' }}\` · per-device result below |"
+            echo "| 🛡️ CVE backports | ${cve_counts:+$cve_counts · }critical fixes from \`kernel_patches/common/cve/<kmi>\` @ \`$(cut -c1-12 <<<'${{ steps.set-matrix.outputs.patches_ref }}')\` · per-device result below |"
             echo "| 🫥 Hiding stack | NoMount${{ steps.set-matrix.outputs.susfs_plan != 'off' && ' + SUSFS' || '' }}${{ inputs.enable_vpnhide && ' + VPNHide' || '' }} |"
             echo "| 🕵️ VPNHide | ${{ inputs.enable_vpnhide && '✅ requested · kernel half only, needs the daemon + app' || '❌ · per-device `vpnhide` key only' }} |"
             echo "| 🧊 Re-Kernel module | ${{ inputs.rekernel_module && '✅ · \`ReKernel_DEVICE_….zip\` per device' || '❌' }} |"
@@ -784,7 +796,7 @@ jobs:
           bore_default_on: ${{ inputs.bore_default_on }}
           susfs_ref: ${{ matrix.susfs_sha || inputs.susfs_ref }}
           nomount_ref: ${{ inputs.nomount_ref }}
-          patches_ref: ${{ inputs.patches_ref }}
+          patches_ref: ${{ needs.set-op-model.outputs.patches_ref }}
           enable_vpnhide: ${{ inputs.enable_vpnhide }}
           vpnhide_ref: ${{ needs.set-op-model.outputs.vpnhide_sha || inputs.vpnhide_ref }}
           clean: ${{ inputs.clean_build }}
@@ -1207,7 +1219,7 @@ jobs:
           RN_ENABLE_MLGO: ${{ inputs.enable_mlgo }}
           RN_BORE_DEFAULT_ON: ${{ inputs.bore_default_on }}
           RN_SUSFS_VERSION: ${{ needs.set-op-model.outputs.susfs_version }}
-          RN_PATCHES_REF: ${{ inputs.patches_ref || 'main' }}
+          RN_PATCHES_REF: ${{ needs.set-op-model.outputs.patches_ref }}
           RN_ENABLE_ADIOS: ${{ inputs.enable_adios }}
           RN_DEBUG: ${{ inputs.debug }}
         run: |
@@ -1225,9 +1237,11 @@ jobs:
 
           CVE_TMP=$(mktemp -d)
           : > "$CVE_TMP/table.md"
-          if git clone -q --depth 1 --filter=blob:none --sparse -b "${RN_PATCHES_REF}" \
-               https://github.com/Bouteillepleine/kernel_patches.git "$CVE_TMP/kp" 2>/dev/null &&
-             git -C "$CVE_TMP/kp" sparse-checkout set common/cve experimental >/dev/null 2>&1; then
+          if git init -q "$CVE_TMP/kp" &&
+             git -C "$CVE_TMP/kp" remote add origin https://github.com/Bouteillepleine/kernel_patches.git &&
+             git -C "$CVE_TMP/kp" sparse-checkout set common/cve experimental >/dev/null 2>&1 &&
+             git -C "$CVE_TMP/kp" fetch -q --depth 1 --filter=blob:none origin "${RN_PATCHES_REF}" 2>/dev/null &&
+             git -C "$CVE_TMP/kp" checkout -q FETCH_HEAD 2>/dev/null; then
             python3 .github/scripts/cve_table.py "$CVE_TMP/kp/common/cve" > "$CVE_TMP/table.md" || : > "$CVE_TMP/table.md"
           fi
           RN_CVE_COUNT=""

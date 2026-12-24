@@ -91,7 +91,9 @@ def build_rows(lang, ver):
         rows.append("| %s | %s |" % (t["debug"], t["debug_v"]))
     date = E("RN_RUN_DATE") or subprocess.run(["date", "-u", "+%Y-%m-%d %H:%M UTC"], capture_output=True, text=True).stdout.strip()
     built = E("GITHUB_SHA")
-    rows.append("| %s | [`%s`](%s/commit/%s) · %s |" % (t["commit"], built[:7], BASE, built, date))
+    kp = E("RN_PATCHES_REF")
+    kp = " · kernel_patches [`%s`](https://github.com/Bouteillepleine/kernel_patches/commit/%s)" % (kp[:7], kp) if kp else ""
+    rows.append("| %s | [`%s`](%s/commit/%s)%s · %s |" % (t["commit"], built[:7], BASE, built, kp, date))
     return rows
 
 
