@@ -1658,6 +1658,12 @@ runs:
         grep -q "WARN_ON_ONCE(timekeeping_suspended)" kernel/time/timekeeping.c
         patch -p1 --forward -F3 < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/seq_lseek_null_guard.patch"
         grep -q "if (unlikely(!m))" fs/seq_file.c
+        # an app could read files system_server has open; no 5.10 or OP16
+        if [ "$KERNEL_VERSION" != 6.18 ] && grep -q CONFIG_FUSE_BPF fs/fuse/fuse_i.h; then
+          grep -q fuse_bpf_backing_allowed fs/fuse/fuse_i.h ||
+            patch -p1 --forward -F0 < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/fuse_bpf_backing_gate.patch"
+          grep -q "!fuse_bpf_backing_allowed(fc)" fs/fuse/dev.c
+        fi
         
         if [ "$OP_HMBIRD" = true ]; then
           echo "Patching hmbird!"
