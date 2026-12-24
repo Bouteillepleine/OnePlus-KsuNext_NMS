@@ -2124,6 +2124,11 @@ runs:
         echo "✅ Droidspaces Support applied"
         echo "::endgroup::"
 
+    - name: Add ARM64 erratum 4118414
+      if: ${{ env.KERNEL_VER != '6.18' }}
+      shell: bash
+      run: python3 -I "$GITHUB_WORKSPACE/.github/scripts/add_erratum_4118414.py" "$COMMON_KERNEL_FOLDER"
+
     - name: Add Build based configs
       shell: bash
       run: |
@@ -2978,6 +2983,7 @@ runs:
           6.18|6.12|6.6|6.1|5.15|5.10)
             [ "${{ inputs.enable_bore }}" = "true" ] && REQUIRED_SYMS="$REQUIRED_SYMS CONFIG_SCHED_BORE" ;;
         esac
+        if [ "$KERNEL_VER" != 6.18 ]; then REQUIRED_SYMS="$REQUIRED_SYMS CONFIG_ARM64_ERRATUM_4118414"; fi
         # KSU_SUSFS depends on THREAD_INFO_IN_TASK, so olddefconfig silently drops
         # the whole SUSFS set on a tree that lacks it and the kernel builds without
         # any of the hiding it was asked for. The list comes from the Apply SUSFS
