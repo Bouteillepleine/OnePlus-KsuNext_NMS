@@ -146,6 +146,7 @@ jobs:
       susfs_plan: ${{ steps.set-matrix.outputs.susfs_plan }}
       vpnhide_sha: ${{ steps.set-matrix.outputs.vpnhide_sha }}
       patches_ref: ${{ steps.set-matrix.outputs.patches_ref }}
+      nomount_ref: ${{ steps.set-matrix.outputs.nomount_ref }}
     env:
       GH_TOKEN: ${{ github.token }}
       GH_HTTP_TIMEOUT: 600
@@ -158,6 +159,8 @@ jobs:
         shell: bash
         env:
           BUILD_TIMESTAMP_INPUT: ${{ github.event.inputs.build_timestamp }}
+          IN_PATCHES_REF: ${{ inputs.patches_ref }}
+          IN_NOMOUNT_REF: ${{ inputs.nomount_ref }}
         run: |
           set -euo pipefail
           echo "::group::Matrix generation"
@@ -189,16 +192,21 @@ jobs:
           fi
           echo "vpnhide_sha=$vpnhide_sha" >> "$GITHUB_OUTPUT"
 
-          # One kernel_patches commit for every device in the run.
-          patches_in='${{ inputs.patches_ref }}'
-          patches_ref=""
-          for try in 1 2 3; do
-            patches_ref="$(gh api "repos/Bouteillepleine/kernel_patches/commits/${patches_in:-main}" --jq .sha)" && break
-            sleep $((try * 5))
-          done
-          [[ "$patches_ref" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::kernel_patches ref '${patches_in:-main}' not found"; exit 1; }
-          echo "kernel_patches: ${patches_in:-main} = $patches_ref"
+          # One kernel_patches and one NoMount commit for every device in the run.
+          commit_of() {
+            local try sha=""
+            for try in 1 2 3; do
+              sha="$(gh api "repos/Bouteillepleine/$1/commits/$(jq -rn --arg r "${2:-main}" '$r|@uri')" --jq .sha)" && break
+              sleep $((try * 5))
+            done
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::$1 ref '${2:-main}' not found" >&2; return 1; }
+            echo "$1: ${2:-main} = $sha" >&2
+            echo "$sha"
+          }
+          patches_ref="$(commit_of kernel_patches "$IN_PATCHES_REF")" || exit 1
+          nomount_ref="$(commit_of NoMount-Suite "$IN_NOMOUNT_REF")" || exit 1
           echo "patches_ref=$patches_ref" >> "$GITHUB_OUTPUT"
+          echo "nomount_ref=$nomount_ref" >> "$GITHUB_OUTPUT"
           echo "ksu_options_normalized=$ksu_options_normalized" >> $GITHUB_OUTPUT
           
           echo "[" > matrix.json
@@ -388,7 +396,7 @@ jobs:
           active_gki_keys_csv=$(IFS=','; echo "${active_keys[*]:-}")
           echo "active_gki_keys=$active_gki_keys_csv" >> "$GITHUB_OUTPUT"
 
-          NM_HDR_URL="https://raw.githubusercontent.com/Bouteillepleine/NoMount-Suite/${{ inputs.nomount_ref || 'main' }}/hookless/src/nomount.h"
+          NM_HDR_URL="https://raw.githubusercontent.com/Bouteillepleine/NoMount-Suite/$nomount_ref/hookless/src/nomount.h"
           nomount_version="unknown"
 
           for attempt in 1 2 3; do
@@ -795,7 +803,7 @@ jobs:
           enable_bore: ${{ inputs.enable_bore }}
           bore_default_on: ${{ inputs.bore_default_on }}
           susfs_ref: ${{ matrix.susfs_sha || inputs.susfs_ref }}
-          nomount_ref: ${{ inputs.nomount_ref }}
+          nomount_ref: ${{ needs.set-op-model.outputs.nomount_ref }}
           patches_ref: ${{ needs.set-op-model.outputs.patches_ref }}
           enable_vpnhide: ${{ inputs.enable_vpnhide }}
           vpnhide_ref: ${{ needs.set-op-model.outputs.vpnhide_sha || inputs.vpnhide_ref }}
@@ -1220,6 +1228,7 @@ jobs:
           RN_BORE_DEFAULT_ON: ${{ inputs.bore_default_on }}
           RN_SUSFS_VERSION: ${{ needs.set-op-model.outputs.susfs_version }}
           RN_PATCHES_REF: ${{ needs.set-op-model.outputs.patches_ref }}
+          RN_NOMOUNT_REF: ${{ needs.set-op-model.outputs.nomount_ref }}
           RN_ENABLE_ADIOS: ${{ inputs.enable_adios }}
           RN_DEBUG: ${{ inputs.debug }}
         run: |
