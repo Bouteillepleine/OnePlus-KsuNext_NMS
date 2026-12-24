@@ -1,6 +1,5 @@
 {
   "model": "OP11r-5.10.246",
-  "hold": "cannot read files the stock system wrote to /data",
   "soc": "waipio",
   "branch": "nms/sm8475",
   "manifest": "oneplus_11r_5.10.246_gki_w.xml",
