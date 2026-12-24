@@ -1021,6 +1021,15 @@ runs:
           printf '%s\t%s\t%s\n' "${n#*-}" "$r" "$(sed -n 's/^Subject: //p' "$D/$n.patch" | head -1)" >> "$RUNNER_TEMP/cve_results.txt"
         done
 
+    - name: Apply fixes without a CVE number
+      shell: bash
+      run: |
+        set -euo pipefail
+        case "$OP_MODEL" in OP16-*) echo "OP16: no extra fixes"; exit 0 ;; esac
+        f="$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_fixes.sh"
+        [ -f "$f" ] || { echo "this kernel_patches ref has no apply_fixes.sh, skipping"; exit 0; }
+        bash "$f"
+
     - name: Drop the unbuildable wl2868c regulator
       shell: bash
       run: |
