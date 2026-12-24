@@ -50,7 +50,6 @@ Based on [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/One
 | [BBRv3 and ECN (TCP)](https://github.com/google/bbr) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [WireGuard](https://www.wireguard.com/) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | IP sets, IPv6 NAT, TTL target | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Unicode fix | ✅ | ✅ | ✅ | ✅ | ✅ |
 | KMI check vs stock | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [BBG LSM](https://github.com/vc-teahouse/Baseband-guard) | ✅ | ✅ | ✅ | ✅ | ⚙️ |
 | HMBIRD scheduler | – | – | – | ✅ | ☑️ |
@@ -152,7 +151,7 @@ Without the Suite, the NoMount code in the kernel stays idle.
 |---|---|
 | **Update** | Flash the new kernel ZIP, and NoMount Suite with it if you use it. |
 | **After an OTA** | The update restores the stock kernel, so flash the release again. |
-| **Remove** | If you use NoMount Suite, delete it in the manager and reboot. Then flash your stock `boot.img` (or take an OTA). |
+| **Remove** | If you use NoMount Suite, delete it in the manager and reboot. Then flash your stock `boot.img` (or take an OTA). Files with emoji in the name that an older build saved open on stock only if you rename them first. |
 
 ## FAQ
 

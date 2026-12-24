@@ -40,7 +40,6 @@
 | BBRv3 与 ECN (TCP) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | WireGuard | ✅ | ✅ | ✅ | ✅ | ✅ |
 | IP sets、IPv6 NAT、TTL target | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Unicode 修复 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | KMI 检查（对比原厂） | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BBG LSM | ✅ | ✅ | ✅ | ✅ | ⚙️ |
 | HMBIRD 调度器 | – | – | – | ✅ | ☑️ |
@@ -55,7 +54,7 @@
 
 KMI 检查：每次构建都会将导出符号的 CRC 与原厂内核的 GKI ABI 对比，任何会导致 vendor 模块无法加载的变化都会显示在构建摘要中。
 
-自行构建时，多数 ✅ 项可以关闭：工作流输入 `enable_bore`、`enable_adios`、`enable_mlgo`、`enable_afdo` 与 `susfs_ref`，以及设备配置中的 `bbr3`、`ttl`、`ip_set` 与 `unicode`。
+自行构建时，多数 ✅ 项可以关闭：工作流输入 `enable_bore`、`enable_adios`、`enable_mlgo`、`enable_afdo` 与 `susfs_ref`，以及设备配置中的 `bbr3`、`ttl` 与 `ip_set`。
 
 各项说明与可选功能见 [英文 README](README.md#features)。
 
@@ -111,4 +110,4 @@ NoMount Suite 是一个元模块。其他元模块会把模块文件挂载到系
 |---|---|
 | **更新** | 刷入新的内核 ZIP；如使用 NoMount Suite，请一并更新，保持版本配套。 |
 | **系统 OTA 后** | OTA 会还原原厂内核，重新刷入即可。 |
-| **卸载** | 如使用 NoMount Suite，先在管理器中删除并重启；再刷回原厂 boot 镜像（或进行一次 OTA）。 |
+| **卸载** | 如使用 NoMount Suite，先在管理器中删除并重启；再刷回原厂 boot 镜像（或进行一次 OTA）。旧版构建保存的、文件名含 emoji 的文件，需先重命名才能在原厂内核上打开。 |

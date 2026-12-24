@@ -1797,6 +1797,8 @@ runs:
         echo "✅ NTSync patch applied"
         echo "::endgroup::"
 
+    # Keep "unicode" false: the patch changes the name hash f2fs stores in /sdcard folders,
+    # so files with emoji or joiners in the name stop opening after a switch to or from stock.
     - name: Apply Unicode Fix Patch
       shell: bash
       if: ${{ env.OP_UNICODE == 'true' }}
@@ -1813,6 +1815,25 @@ runs:
         else
             patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/unicode_bypass_fix_6.1+.patch"
         fi
+
+    # Older builds had that patch on. This finds the files they saved; nothing on disk changes.
+    - name: Keep files from older builds reachable
+      if: ${{ env.OP_UNICODE != 'true' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$COMMON_KERNEL_FOLDER"
+        for p in "$GITHUB_WORKSPACE"/patches/common/f2fs_old_build_names{,.v2,.v3}.patch; do
+          if patch -p1 --dry-run -s -f -F0 < "$p" >/dev/null 2>&1; then
+            patch -p1 -s -f -F0 --no-backup-if-mismatch < "$p"
+            echo "applied $(basename "$p")"
+            exit 0
+          fi
+        done
+        # some 6.1 trees always search the whole folder when the hash finds nothing
+        grep -qE '^[[:space:]]if \(IS_CASEFOLDED\(dir\) && !de && use_hash\) \{$' fs/f2fs/dir.c \
+          || { echo "::error::the f2fs lookup patch does not apply to this tree"; exit 1; }
+        echo "this tree already finds them"
 
     - name: Add Tmpfs Support
       shell: bash
