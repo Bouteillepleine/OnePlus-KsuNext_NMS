@@ -2029,6 +2029,12 @@ runs:
         
         patch -p1 -F 3 < "$KERNEL_PATCHES_FOLDER/common/IPv6_NAT_FIX.patch"
 
+        # Without CAP_NET_ADMIN, answer SO_IP_SET like a kernel that has no ipset
+        f=net/netfilter/ipset/ip_set_core.c
+        sed -i '/^ip_set_sockfn_get(/,/^}/ s/^\t\treturn -EPERM;$/\t\treturn -ENOPROTOOPT;/' "$f"
+        [ "$(sed -n '/^ip_set_sockfn_get(/,/^}/p' "$f" | grep -A1 'CAP_NET_ADMIN' | grep -c 'return -ENOPROTOOPT;')" = 1 ] \
+          || { echo "::error::ip_set_sockfn_get() layout changed"; exit 1; }
+
     - name: Add Droidspaces support
       shell: bash
       if: ${{ env.OP_DS == 'true' }}
