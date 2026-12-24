@@ -4,7 +4,7 @@ import sys
 
 APK_SIG_BLOCK_MAGIC = b"APK Sig Block 42"
 V2_BLOCK_ID = 0x7109871A
-V3_BLOCK_ID = 0xF05368C0
+PADDING_BLOCK_ID = 0x42726577
 
 
 def find_central_directory_offset(blob):
@@ -61,13 +61,15 @@ def signer_digest(path):
     with open(path, "rb") as fh:
         blob = fh.read()
     start, end = find_signing_block(blob)
-    found = {}
+    cert = None
+    # Same rule as the drivers: one v2 block and padding. Android prefers a v3 block over v2.
     for block_id, value_start, value_end in iter_id_value_pairs(blob, start, end):
-        if block_id in (V2_BLOCK_ID, V3_BLOCK_ID):
-            found[block_id] = first_certificate(blob, value_start, value_end)
-    cert = found.get(V2_BLOCK_ID) or found.get(V3_BLOCK_ID)
+        if block_id == V2_BLOCK_ID and cert is None:
+            cert = first_certificate(blob, value_start, value_end)
+        elif block_id != PADDING_BLOCK_ID:
+            raise ValueError("unexpected signing block 0x%08x" % block_id)
     if cert is None:
-        raise ValueError("no v2 or v3 signature block")
+        raise ValueError("no v2 signature block")
     return hashlib.sha256(cert).hexdigest(), len(cert)
 
 

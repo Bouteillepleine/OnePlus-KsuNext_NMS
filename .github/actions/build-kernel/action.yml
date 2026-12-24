@@ -1021,6 +1021,15 @@ runs:
           printf '%s\t%s\t%s\n' "${n#*-}" "$r" "$(sed -n 's/^Subject: //p' "$D/$n.patch" | head -1)" >> "$RUNNER_TEMP/cve_results.txt"
         done
 
+    - name: Apply fixes without a CVE number
+      shell: bash
+      run: |
+        set -euo pipefail
+        case "$OP_MODEL" in OP16-*) echo "OP16: no extra fixes"; exit 0 ;; esac
+        f="$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/apply_fixes.sh"
+        [ -f "$f" ] || { echo "this kernel_patches ref has no apply_fixes.sh, skipping"; exit 0; }
+        bash "$f"
+
     - name: Drop the unbuildable wl2868c regulator
       shell: bash
       run: |
@@ -1637,7 +1646,10 @@ runs:
     - name: Add BBG
       if: ${{ env.OP_BBG == 'true' }}
       shell: bash
-      run: bash "$GITHUB_WORKSPACE/.github/scripts/add_bbg.sh"
+      run: |
+        set -euo pipefail
+        bash "$GITHUB_WORKSPACE/.github/scripts/add_bbg.sh"
+        patch -p1 -F0 --no-backup-if-mismatch -d "$KERNEL_PLATFORM_FOLDER/Baseband-guard" < "$GITHUB_WORKSPACE/patches/common/bbg_fixes.patch"
 
     - name: Apply Other Patches
       shell: bash
@@ -1649,14 +1661,14 @@ runs:
         MIN_VERSION="5.16"
         if [ "$(printf '%s\n' "$KERNEL_VERSION" "$MIN_VERSION" | sort -V | head -n1)" = "$KERNEL_VERSION" ]; then
           echo "Patching ptrace!"
-          patch -p1 -F 3 < "$KERNEL_PATCHES_FOLDER/gki_ptrace.patch"
+          patch -p1 -F0 < "$KERNEL_PATCHES_FOLDER/gki_ptrace.patch"
         else
           echo "Kernel >= $MIN_VERSION, skipping ptrace patch"
         fi
 
-        patch -p1 --forward -F3 < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/ktime_get_warn_once.patch"
+        patch -p1 --forward -F0 < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/ktime_get_warn_once.patch"
         grep -q "WARN_ON_ONCE(timekeeping_suspended)" kernel/time/timekeeping.c
-        patch -p1 --forward -F3 < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/seq_lseek_null_guard.patch"
+        patch -p1 --forward -F0 < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/seq_lseek_null_guard.patch"
         grep -q "if (unlikely(!m))" fs/seq_file.c
         # an app could read files system_server has open; no 5.10 or OP16
         if [ "$KERNEL_VERSION" != 6.18 ] && grep -q CONFIG_FUSE_BPF fs/fuse/fuse_i.h; then
@@ -1797,6 +1809,8 @@ runs:
         echo "✅ NTSync patch applied"
         echo "::endgroup::"
 
+    # Keep "unicode" false: the patch changes the name hash f2fs stores in /sdcard folders,
+    # so files with emoji or joiners in the name stop opening after a switch to or from stock.
     - name: Apply Unicode Fix Patch
       shell: bash
       if: ${{ env.OP_UNICODE == 'true' }}
@@ -1813,6 +1827,25 @@ runs:
         else
             patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/unicode_bypass_fix_6.1+.patch"
         fi
+
+    # Older builds had that patch on. This finds the files they saved; nothing on disk changes.
+    - name: Keep files from older builds reachable
+      if: ${{ env.OP_UNICODE != 'true' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$COMMON_KERNEL_FOLDER"
+        for p in "$GITHUB_WORKSPACE"/patches/common/f2fs_old_build_names{,.v2,.v3}.patch; do
+          if patch -p1 --dry-run -s -f -F0 < "$p" >/dev/null 2>&1; then
+            patch -p1 -s -f -F0 --no-backup-if-mismatch < "$p"
+            echo "applied $(basename "$p")"
+            exit 0
+          fi
+        done
+        # some 6.1 trees always search the whole folder when the hash finds nothing
+        grep -qE '^[[:space:]]if \(IS_CASEFOLDED\(dir\) && !de && use_hash\) \{$' fs/f2fs/dir.c \
+          || { echo "::error::the f2fs lookup patch does not apply to this tree"; exit 1; }
+        echo "this tree already finds them"
 
     - name: Add Tmpfs Support
       shell: bash
@@ -1996,6 +2029,12 @@ runs:
         
         patch -p1 -F 3 < "$KERNEL_PATCHES_FOLDER/common/IPv6_NAT_FIX.patch"
 
+        # Without CAP_NET_ADMIN, answer SO_IP_SET like a kernel that has no ipset
+        f=net/netfilter/ipset/ip_set_core.c
+        sed -i '/^ip_set_sockfn_get(/,/^}/ s/^\t\treturn -EPERM;$/\t\treturn -ENOPROTOOPT;/' "$f"
+        [ "$(sed -n '/^ip_set_sockfn_get(/,/^}/p' "$f" | grep -A1 'CAP_NET_ADMIN' | grep -c 'return -ENOPROTOOPT;')" = 1 ] \
+          || { echo "::error::ip_set_sockfn_get() layout changed"; exit 1; }
+
     - name: Add Droidspaces support
       shell: bash
       if: ${{ env.OP_DS == 'true' }}
@@ -2091,6 +2130,15 @@ runs:
         echo "✅ Droidspaces Support applied"
         echo "::endgroup::"
 
+    - name: Add ARM64 erratum 4118414
+      if: ${{ env.KERNEL_VER != '6.18' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 -I "$GITHUB_WORKSPACE/.github/scripts/add_erratum_4118414.py" "$COMMON_KERNEL_FOLDER"
+        # Build Kernel stops when one of these is missing from the final .config
+        echo "EXTRA_REQUIRED_SYMS=${EXTRA_REQUIRED_SYMS:-} CONFIG_ARM64_ERRATUM_4118414" >> "$GITHUB_ENV"
+
     - name: Add Build based configs
       shell: bash
       run: |
@@ -2107,6 +2155,11 @@ runs:
         CONFIG_DEBUG_ATOMIC_SLEEP=n
         CONFIG_GDB_SCRIPTS=n
         EOF
+        # 5.15 and newer already have it; without it AES-GCM (IKEv2 VPN) hashes in plain C
+        if [ "$KERNEL_VER" = 5.10 ]; then
+          echo "CONFIG_CRYPTO_GHASH_ARM64_CE=y" >> "$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig"
+          echo "EXTRA_REQUIRED_SYMS=${EXTRA_REQUIRED_SYMS:-} CONFIG_CRYPTO_GHASH_ARM64_CE" >> "$GITHUB_ENV"
+        fi
 
     - name: Add RUST build configs
       shell: bash
@@ -2345,18 +2398,19 @@ runs:
         # mid-hunk context. BORE overrides base_slice to nsecs_per_tick anyway, so
         # normalising to GKI canon only rewrites dead code. Needed on BOTH EEVDF
         # versions: without it 6.6 rejects fix-A on all three OnePlus trees exactly
-        # as 6.12 does. No-op on the CFS trio (6.1/5.15/5.10), which have no
-        # base_slice at all.
-        sed -i 's/750000ULL/700000ULL/g; s/0\.75 msec/0.70 msec/g' kernel/sched/fair.c
+        # as 6.12 does. Not on 6.1/5.15/5.10: there the same number is the live
+        # sched_min_granularity.
+        case "${KERNEL_VER}" in
+          6.6|6.12|6.18) sed -i 's/750000ULL/700000ULL/g; s/0\.75 msec/0.70 msec/g' kernel/sched/fair.c ;;
+        esac
 
-        # -F3, NOT -F0. A pristine-tree scan said all 82 trees apply at -F0 with zero
+        # -F2, NOT -F0. A pristine-tree scan said all 82 trees apply at -F0 with zero
         # rejects, but that measurement cannot predict CI: KSU/SUSFS/NoMount edit
         # fair.c/core.c BEFORE this step, so legitimate context drift needs fuzz.
-        # -F0 rejected 6.12 hunk #9 (fair.c:1353) on trees that build fine with -F3.
-        # Fuzz is kept, and misplacement is caught by the brace-depth assertions
-        # below instead -- the two hunks that actually relocated are no longer in
-        # the patch at all, they are anchored inserts.
-        patch -p1 --ignore-whitespace -F3 < "$PATCH"
+        # -F0 rejected 6.12 hunk #9 (fair.c:1353) on trees that build fine with fuzz.
+        # NOT -F3 either: that drops all context, and a hunk that only adds lines
+        # then lands by line number, in whatever function is there.
+        patch -p1 --ignore-whitespace -F2 < "$PATCH"
 
         left="$(find . -name '*.rej' | sort)"
         if [ -n "$left" ]; then
@@ -2594,19 +2648,8 @@ runs:
         else
           cp "$PATCH_FILE" ./adios.patch
 
-          if patch -p1 --ignore-whitespace -F 3 < adios.patch 2>&1 | tee /tmp/adios_patch.log; then
-            echo "ADIOS patch applied successfully"
-          else
-            echo "::warning::ADIOS patch reported an issue"
-            if grep -q "malformed patch" /tmp/adios_patch.log; then
-              patch -p1 --force --ignore-whitespace < adios.patch || true
-            fi
-            if find . -name "*.rej" -print -quit | grep -q .; then
-              echo "::error::ADIOS patch failed. Reject files:"
-              find . -name "*.rej" -exec echo "=== {} ===" \; -exec cat {} \;
-              exit 1
-            fi
-          fi
+          patch -p1 --ignore-whitespace -F 3 < adios.patch \
+            || { echo "::error::ADIOS patch did not apply"; exit 1; }
 
           rm -f adios.patch
         fi
@@ -2619,6 +2662,7 @@ runs:
             echo "CONFIG_MQ_IOSCHED_DEFAULT_ADIOS=y"
           } >> "$DEFCONFIG"
         fi
+        echo "EXTRA_REQUIRED_SYMS=${EXTRA_REQUIRED_SYMS:-} CONFIG_MQ_IOSCHED_ADIOS CONFIG_MQ_IOSCHED_DEFAULT_ADIOS" >> "$GITHUB_ENV"
 
         echo "✅ ADIOS I/O scheduler setup completed"
         echo "::endgroup::"
@@ -2937,7 +2981,7 @@ runs:
             || { echo "::error::${sym} must remain enabled for the Android app sandbox"; exit 1; }
         done
 
-        REQUIRED_SYMS="CONFIG_KSU"
+        REQUIRED_SYMS="CONFIG_KSU ${EXTRA_REQUIRED_SYMS:-}"
         if [ "$AFDO_ON" = true ]; then
           REQUIRED_SYMS="$REQUIRED_SYMS CONFIG_AUTOFDO_CLANG"
         fi

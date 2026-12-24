@@ -1072,6 +1072,26 @@ jobs:
           merge-multiple: true
           skip-decompress: true
 
+      - name: 🔎 Check that no kernel is missing
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd downloaded-artifacts
+          missing=""
+          models=$(jq -r '.[].model' matrix.json)
+          for model in $models; do
+            found=""
+            for z in "AK3_$(sed -E 's/-[0-9]+\.[0-9]+\.[0-9]+$//' <<< "$model")"_*.zip; do
+              [ -f "$z" ] || continue
+              name="${z#AK3_}" ver="${z#*_*_*-}" ver="${ver%%_*}"
+              pinned="${name%%_*}-$ver"
+              # A model without a version in its name has the kernel no pinned model claims.
+              if [ "$model" = "$pinned" ] || { [ "$model" = "${name%%_*}" ] && ! grep -qxF -- "$pinned" <<< "$models"; }; then found=1; fi
+            done
+            [ -n "$found" ] || missing+=" $model"
+          done
+          [ -z "$missing" ] || { echo "::error::kernels missing from this run's artifacts:$missing"; exit 1; }
+
       - name: 📦 Mirror the NoMount Suite add-on into this release
         shell: bash
         run: |
@@ -1321,27 +1341,8 @@ jobs:
           DRIVER_VER="${driver_builds[0]}"
           echo "driver build $DRIVER_VER, KSU ${KSU_REF:-?} = ${KSU_SHA:0:8}"
 
-          # Every api.github.com read here carries the token. Unauthenticated it is 60
-          # requests per hour per IP, shared across the whole runner pool, so this
-          # answers 403 at random -- measured on nm1.36.0-r2, where it emptied
-          # REF_SIGNER and shipped 83 kernels with no manager APK. The asset download
-          # below stays anonymous: the header breaks the redirect into the object store.
-          REF_SIGNER=""
-          if REF_URL=$(curl -fsSL --retry 3 --retry-delay 5 --retry-connrefused \
-                --retry-all-errors -H "Authorization: Bearer $GH_TOKEN" \
-                "https://api.github.com/repos/KernelSU-Next/KernelSU-Next/releases/latest" \
-                | jq -r '[.assets[].browser_download_url | select(endswith("-release.apk"))
-                          | select(contains("-spoofed_") | not)] | .[0] // empty') \
-             && [ -n "$REF_URL" ] \
-             && curl -fsSL --retry 3 --retry-delay 5 --retry-connrefused \
-                  -o mgr-work/reference.apk "$REF_URL"; then
-            REF_SIGNER=$(python3 .github/scripts/apk_signer_digest.py mgr-work/reference.apk | cut -d' ' -f1)
-            echo "reference signer from $(basename "$REF_URL"): $REF_SIGNER"
-          fi
-          if [ -z "$REF_SIGNER" ]; then
-            echo "::warning::could not read the signing certificate of the official manager - not attaching any manager APK."
-            exit 0
-          fi
+          # The certificate the kernel checks in manager/apk_sign.c (kernel/Kbuild).
+          SIGNER_SHA=79e590113c4c4c0c222978e413a5faa801666957b1212a328e46c00c69821bf7
 
           validate_pair() {
             local dir="$1" plain=0 spoofed=0 apk base build sha
@@ -1360,7 +1361,7 @@ jobs:
                 echo "  x $base was built from $sha, the kernels from ${KSU_SHA:0:8}"
                 return 1
               fi
-              if ! python3 .github/scripts/apk_signer_digest.py "$apk" "$REF_SIGNER"; then
+              if ! python3 .github/scripts/apk_signer_digest.py "$apk" "$SIGNER_SHA"; then
                 echo "  x $base is not signed by the official manager certificate"
                 return 1
               fi
@@ -1475,7 +1476,7 @@ jobs:
           gh release create "${{ env.NEW_TAG }}" \
             --repo "${{ env.REPO_OWNER }}/${{ env.REPO_NAME }}" \
             --target "$TARGET" \
-            --title "${RELEASE_TITLE:-$RELEASE_NAME}" \
+            --title "INCOMPLETE, do not publish: ${RELEASE_TITLE:-$RELEASE_NAME}" \
             --notes-file release_notes.md \
             --draft
 
@@ -1499,6 +1500,10 @@ jobs:
               gh release upload "${{ env.NEW_TAG }}" "$meta" --clobber
             fi
           done
+          # The real title comes last, so a draft that lacks files shows it.
+          TITLE="${RELEASE_TITLE:-$RELEASE_NAME}"
+          gh release edit "${{ env.NEW_TAG }}" --repo "${{ env.REPO_OWNER }}/${{ env.REPO_NAME }}" --title "$TITLE" ||
+            gh release edit "${{ env.NEW_TAG }}" --repo "${{ env.REPO_OWNER }}/${{ env.REPO_NAME }}" --title "$TITLE"
 
       - name: 📊 Release summary
         if: success()

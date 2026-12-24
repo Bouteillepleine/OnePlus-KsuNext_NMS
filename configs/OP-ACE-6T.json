@@ -22,7 +22,7 @@
   "bbr3": true,
   "ttl": true,
   "ip_set": true,
-  "unicode": true,
+  "unicode": false,
   "ntsync": true,
   "blacklist_modules": "oplus_secure_guard_new",
   "uname": "5-g844001fb8721-ab14552068-4k",

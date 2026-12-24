@@ -22,7 +22,7 @@
   "bbr3": true,
   "ttl": true,
   "ip_set": true,
-  "unicode": true,
+  "unicode": false,
   "ntsync": true,
   "blacklist_modules": "",
   "uname": "8-gf4dc45704e54-abogki446052083-4k",

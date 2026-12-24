@@ -1,0 +1,40 @@
+--- a/fs/f2fs/dir.c
++++ b/fs/f2fs/dir.c
+@@ -300,6 +300,25 @@
+ 	return de;
+ }
+ 
++#if IS_ENABLED(CONFIG_UNICODE)
++/* Builds with the old Unicode patch stored another hash for names with invisible characters. */
++static bool f2fs_name_has_invisible(const struct qstr *n)
++{
++	unsigned int i;
++
++	for (i = 0; n && i + 1 < n->len; i++) {
++		switch (n->name[i] << 8 | n->name[i + 1]) {
++		case 0xc2ad: case 0xcd8f: case 0xd89c: case 0xe185:
++		case 0xe19e: case 0xe1a0: case 0xe280: case 0xe281:
++		case 0xe385: case 0xefb8: case 0xefbb: case 0xefbe:
++		case 0xefbf: case 0xf09b: case 0xf09d: case 0xf3a0:
++			return true;
++		}
++	}
++	return false;
++}
++#endif
++
+ static struct f2fs_dir_entry *find_in_level(struct inode *dir,
+ 					unsigned int level,
+ 					const struct f2fs_filename *fname,
+@@ -409,8 +428,9 @@
+ 
+ out:
+ #if IS_ENABLED(CONFIG_UNICODE)
+-	if (!sb_no_casefold_compat_fallback(dir->i_sb) &&
+-		IS_CASEFOLDED(dir) && !de && use_hash) {
++	if (IS_CASEFOLDED(dir) && !de && use_hash &&
++	    (!sb_no_casefold_compat_fallback(dir->i_sb) ||
++	     f2fs_name_has_invisible(fname->usr_fname))) {
+ 		use_hash = false;
+ 		goto start_find_entry;
+ 	}

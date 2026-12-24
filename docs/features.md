@@ -9,4 +9,4 @@
 - KMI check: each build compares its exported symbol CRCs with the stock kernel's GKI ABI, so a change that would stop vendor modules from loading shows up in the build summary.
 - HMBIRD: patched in on 6.6. On 6.12 the stock sched_ext version is kept on devices that ship it.
 - ADIOS can be switched off at runtime: write `mq-deadline` to `/sys/block/<dev>/queue/scheduler`. BORE can be switched off on 6.12 through `sched_bore` in `/proc/sys/kernel`; on 5.10, 5.15 and 6.1 it stays on.
-- Building it yourself, most ✅ rows can be switched off: `enable_bore`, `enable_adios`, `enable_mlgo`, `enable_afdo` and `susfs_ref` in the workflow, and `bbr3`, `ttl`, `ip_set` and `unicode` in the device config.
+- Building it yourself, most ✅ rows can be switched off: `enable_bore`, `enable_adios`, `enable_mlgo`, `enable_afdo` and `susfs_ref` in the workflow, and `bbr3`, `ttl` and `ip_set` in the device config.
