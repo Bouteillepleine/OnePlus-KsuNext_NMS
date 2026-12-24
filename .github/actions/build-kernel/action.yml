@@ -2389,18 +2389,19 @@ runs:
         # mid-hunk context. BORE overrides base_slice to nsecs_per_tick anyway, so
         # normalising to GKI canon only rewrites dead code. Needed on BOTH EEVDF
         # versions: without it 6.6 rejects fix-A on all three OnePlus trees exactly
-        # as 6.12 does. No-op on the CFS trio (6.1/5.15/5.10), which have no
-        # base_slice at all.
-        sed -i 's/750000ULL/700000ULL/g; s/0\.75 msec/0.70 msec/g' kernel/sched/fair.c
+        # as 6.12 does. Not on 6.1/5.15/5.10: there the same number is the live
+        # sched_min_granularity.
+        case "${KERNEL_VER}" in
+          6.6|6.12|6.18) sed -i 's/750000ULL/700000ULL/g; s/0\.75 msec/0.70 msec/g' kernel/sched/fair.c ;;
+        esac
 
-        # -F3, NOT -F0. A pristine-tree scan said all 82 trees apply at -F0 with zero
+        # -F2, NOT -F0. A pristine-tree scan said all 82 trees apply at -F0 with zero
         # rejects, but that measurement cannot predict CI: KSU/SUSFS/NoMount edit
         # fair.c/core.c BEFORE this step, so legitimate context drift needs fuzz.
-        # -F0 rejected 6.12 hunk #9 (fair.c:1353) on trees that build fine with -F3.
-        # Fuzz is kept, and misplacement is caught by the brace-depth assertions
-        # below instead -- the two hunks that actually relocated are no longer in
-        # the patch at all, they are anchored inserts.
-        patch -p1 --ignore-whitespace -F3 < "$PATCH"
+        # -F0 rejected 6.12 hunk #9 (fair.c:1353) on trees that build fine with fuzz.
+        # NOT -F3 either: that drops all context, and a hunk that only adds lines
+        # then lands by line number, in whatever function is there.
+        patch -p1 --ignore-whitespace -F2 < "$PATCH"
 
         left="$(find . -name '*.rej' | sort)"
         if [ -n "$left" ]; then
