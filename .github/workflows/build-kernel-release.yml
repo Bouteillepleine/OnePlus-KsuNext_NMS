@@ -1072,6 +1072,26 @@ jobs:
           merge-multiple: true
           skip-decompress: true
 
+      - name: 🔎 Check that no kernel is missing
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd downloaded-artifacts
+          missing=""
+          models=$(jq -r '.[].model' matrix.json)
+          for model in $models; do
+            found=""
+            for z in "AK3_$(sed -E 's/-[0-9]+\.[0-9]+\.[0-9]+$//' <<< "$model")"_*.zip; do
+              [ -f "$z" ] || continue
+              name="${z#AK3_}" ver="${z#*_*_*-}" ver="${ver%%_*}"
+              pinned="${name%%_*}-$ver"
+              # A model without a version in its name has the kernel no pinned model claims.
+              if [ "$model" = "$pinned" ] || { [ "$model" = "${name%%_*}" ] && ! grep -qxF -- "$pinned" <<< "$models"; }; then found=1; fi
+            done
+            [ -n "$found" ] || missing+=" $model"
+          done
+          [ -z "$missing" ] || { echo "::error::kernels missing from this run's artifacts:$missing"; exit 1; }
+
       - name: 📦 Mirror the NoMount Suite add-on into this release
         shell: bash
         run: |
@@ -1456,7 +1476,7 @@ jobs:
           gh release create "${{ env.NEW_TAG }}" \
             --repo "${{ env.REPO_OWNER }}/${{ env.REPO_NAME }}" \
             --target "$TARGET" \
-            --title "${RELEASE_TITLE:-$RELEASE_NAME}" \
+            --title "INCOMPLETE, do not publish: ${RELEASE_TITLE:-$RELEASE_NAME}" \
             --notes-file release_notes.md \
             --draft
 
@@ -1480,6 +1500,10 @@ jobs:
               gh release upload "${{ env.NEW_TAG }}" "$meta" --clobber
             fi
           done
+          # The real title comes last, so a draft that lacks files shows it.
+          TITLE="${RELEASE_TITLE:-$RELEASE_NAME}"
+          gh release edit "${{ env.NEW_TAG }}" --repo "${{ env.REPO_OWNER }}/${{ env.REPO_NAME }}" --title "$TITLE" ||
+            gh release edit "${{ env.NEW_TAG }}" --repo "${{ env.REPO_OWNER }}/${{ env.REPO_NAME }}" --title "$TITLE"
 
       - name: 📊 Release summary
         if: success()
