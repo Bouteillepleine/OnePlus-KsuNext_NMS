@@ -198,7 +198,7 @@ runs:
           if [ "$IS_SPLIT" = "true" ]; then
             for part in {a..z}{a..z}; do
               PART_NAME="$BASE_FILENAME$EXT.part${part}"
-              if echo "$ALL_ASSETS" | grep -q "^${PART_NAME}$"; then
+              if [ -n "${ASSET_ID[$PART_NAME]:-}" ]; then
                 if ! download_asset "$PART_NAME" "${ASSET_ID[$PART_NAME]}"; then
                   echo "::error::Failed to download $PART_NAME after multiple retries."
                   exit 1

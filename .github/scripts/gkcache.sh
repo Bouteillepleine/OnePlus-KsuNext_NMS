@@ -55,8 +55,11 @@ if [ -z "$key" ]; then
 fi
 mkdir -p "${f%/*}"
 tmp=$(mktemp "$f.XXXXXX")
-sh -c "$cmd" > "$tmp"
+# genksyms succeeds on the cut input of a killed clang: store the output only when both passed.
+bash -c "$cmd"'
+st=("${PIPESTATUS[@]}"); [[ "${st[*]}" =~ ^0(\ 0)*$ ]] && : > "$0"; exit "${st[-1]}"' "$tmp.ok" > "$tmp"
 rc=$?
 cat "$tmp"
-if [ "$rc" -eq 0 ]; then mv -f "$tmp" "$f"; else rm -f "$tmp"; fi
+if [ "$rc" -eq 0 ] && [ -e "$tmp.ok" ]; then mv -f "$tmp" "$f"; else rm -f "$tmp"; fi
+rm -f "$tmp.ok"
 exit "$rc"

@@ -168,18 +168,16 @@ runs:
           fi
         fi
 
-        if [ "$CLEVEL" -eq 0 ]; then
-          if [ "${{ inputs.debug }}" = "true" ]; then
-            tar --posix -h -cvf "$FILENAME" -C "$TAR_SOURCE" .
-          else
-            tar --posix -h -cf "$FILENAME" -C "$TAR_SOURCE" .
-          fi
-        else
-          if [ "${{ inputs.debug }}" = "true" ]; then
-            tar --posix -h -I "zstd -T0 -${CLEVEL}" -cvf "$FILENAME" -C "$TAR_SOURCE" .
-          else
-            tar --posix -h -I "zstd -T0 -${CLEVEL}" -cf "$FILENAME" -C "$TAR_SOURCE" .
-          fi
+        VERB=c
+        if [ "${{ inputs.debug }}" = "true" ]; then VERB=cv; fi
+        COMPRESS=()
+        if [ "$CLEVEL" -ne 0 ]; then COMPRESS=(-I "zstd -T0 -${CLEVEL}"); fi
+        # A full disk here must not fail a kernel that is already built.
+        if ! tar --posix -h "${COMPRESS[@]}" "-${VERB}f" "$FILENAME" -C "$TAR_SOURCE" .; then
+          echo "::warning::Could not pack $FILENAME. Cache save skipped."
+          rm -f "$FILENAME"
+          echo "::endgroup::"
+          exit 0
         fi
 
         ARCHIVE_SIZE="$(stat -c%s "$FILENAME" 2>/dev/null || echo 0)"
