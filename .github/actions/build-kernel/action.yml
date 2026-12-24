@@ -969,6 +969,19 @@ runs:
       shell: bash
       run: python3 -I "$BOUTEILLE_KERNEL_PATCHES_FOLDER/scripts/fix_oplus_scx_leak.py"
 
+    - name: Use the stock /data format
+      shell: bash
+      run: |
+        set -euo pipefail
+        case "$KERNEL_VER" in 5.10|5.15|6.1) ;; *) exit 0 ;; esac
+        cd "$COMMON_KERNEL_FOLDER"
+        # stock f2fs stores i_dedup_rsvd in every inode; without it files on /data read as corrupted
+        if grep -q i_dedup_rsvd include/linux/f2fs_fs.h; then echo "already in this source"; exit 0; fi
+        p="$GITHUB_WORKSPACE/patches/$KERNEL_VER/oplus_f2fs.patch"
+        [ -f "$p" ] || { echo "::error::this source cannot read stock /data and there is no fix for $KERNEL_VER"; exit 1; }
+        patch -p1 -F0 --no-backup-if-mismatch < "$p"
+        echo "EXTRA_REQUIRED_SYMS=${EXTRA_REQUIRED_SYMS:-} CONFIG_F2FS_FS_DEDUP CONFIG_F2FS_FS_COMPRESSION_FIXED_OUTPUT" >> "$GITHUB_ENV"
+
     - name: Pin KABI type strings
       if: ${{ env.OP_KABI_PIN != '' }}
       shell: bash
