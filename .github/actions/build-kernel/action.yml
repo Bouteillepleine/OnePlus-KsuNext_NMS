@@ -654,6 +654,11 @@ runs:
         fi
         
         echo "CLANG_VERSION_SHORT=$short" >> "$GITHUB_ENV"
+        # 5.10 has no compiler-version.h, so ccache would not notice a new compiler.
+        if [ "$KERNEL_VER" = 5.10 ]; then
+          "$CLANG_BIN/clang" --version | grep -v '^InstalledDir' > "$RUNNER_TEMP/clang-version.txt"
+          echo "CCACHE_EXTRAFILES=$RUNNER_TEMP/clang-version.txt" >> "$GITHUB_ENV"
+        fi
         echo "$CLANG_BIN" >> $GITHUB_PATH
         echo "LIBCLANG_PATH=$CLANG_BIN/../lib" >> "$GITHUB_ENV"
         
@@ -782,6 +787,7 @@ runs:
         # each object on its own inputs, so a new commit only recompiles what it touched.
         # susfs_ref arrives as the run's resolved commit; key it as auto so a pin bump keeps the cache.
         if [[ "$FP_SUSFS" =~ ^[0-9a-f]{40}$ ]]; then FP_SUSFS=auto; fi
+        if [[ "$FP_PATCHES" =~ ^[0-9a-f]{40}$ ]]; then FP_PATCHES=main; fi
         cfg="$(jq -Sc 'del(.ktimestamp, .kcompiler, .stock_release)' <<<"$FP_CONFIG")"
         fp="$(printf '%s\0' \
           "$FP_OPT" "$FP_MLGO" "$FP_AFDO" "$FP_ADIOS" "$FP_BORE" "$FP_BORE_ON" \
@@ -863,7 +869,12 @@ runs:
           while [ $attempt -le $max_attempts ]; do
             echo "🔄 Attempt $attempt/$max_attempts: cloning $url ($branch)${depth:+ [depth=$depth]}"
             
-            git clone "${clone_args[@]}" "$url" "$dir" && {
+            if [[ "$branch" =~ ^[0-9a-f]{40}$ ]]; then
+              git init -q "$dir" && git -C "$dir" fetch -q --depth 1 "$url" "$branch" \
+                && git -C "$dir" checkout -q FETCH_HEAD
+            else
+              git clone "${clone_args[@]}" "$url" "$dir"
+            fi && {
               echo "✅ Success"
               return 0
             }
@@ -1282,6 +1293,7 @@ runs:
           # only include/linux/susfs.h and ksu_module_susfs/module.prop, and still
           # red-lined every KSUN target until a directory was copied by hand. So fall
           # back to the newest fix set that is not NEWER than $SUSVER, and say so.
+          # v2.4.0-d76cbfa counts as v2.4.0, and is newer than plain v2.4.0.
           #
           # Safe because this is not the last line of defence. A set that genuinely no
           # longer fits still fails below: the per-reject fix_<base>.patch lookup, the
@@ -1289,25 +1301,23 @@ runs:
           # ksu_handle_faccessat, raw close_fd, the hook Kbuild, SUSFS_POLICY coverage)
           # all still have to pass. Dying here turned a version-string bump into a red
           # matrix; it never caught a break those checks would have missed.
-          FIXSET="$SUSVER"
-          if [ ! -d "$FIX_BASE/$FIXSET" ]; then
-            FIXSET=""
-            # `|| true` so an empty grep does not trip pipefail.
-            cands="$(ls -1 "$FIX_BASE" 2>/dev/null | grep -xE 'v[0-9]+(\.[0-9]+)*' | sort -Vr || true)"
-            for cand in $cands; do
-              [ -d "$FIX_BASE/$cand" ] || continue
-              # cand <= SUSVER ?  awk, not `head -1`: sort|head can SIGPIPE under pipefail.
-              if [ "$(printf '%s\n%s\n' "$cand" "$SUSVER" | sort -V | awk 'NR==1')" = "$cand" ]; then
-                FIXSET="$cand"
-                break
-              fi
-            done
-            if [ -z "$FIXSET" ]; then
-              echo "::error::No KernelSU-Next fix set at or below SUSFS $SUSVER in kernel_patches/next/susfs_fix_patches."
-              echo "::error::Present: $(ls "$FIX_BASE" | tr '\n' ' ')"
-              echo "::error::Build a $SUSVER fix set, or pin susfs_ref to a version that has one."
-              exit 1
+          # `|| true` so an empty grep does not trip pipefail.
+          cands="$(ls -1 "$FIX_BASE" 2>/dev/null | grep -xE 'v[0-9]+(\.[0-9]+)*(-[0-9a-f]+)?' | sort -Vr || true)"
+          for cand in $cands; do
+            [ -d "$FIX_BASE/$cand" ] || continue
+            # cand <= SUSVER ?  awk, not `head -1`: sort|head can SIGPIPE under pipefail.
+            if [ "$(printf '%s\n%s\n' "${cand%%-*}" "$SUSVER" | sort -V | awk 'NR==1')" = "${cand%%-*}" ]; then
+              FIXSET="$cand"
+              break
             fi
+          done
+          if [ -z "$FIXSET" ]; then
+            echo "::error::No KernelSU-Next fix set at or below SUSFS $SUSVER in kernel_patches/next/susfs_fix_patches."
+            echo "::error::Present: $(ls "$FIX_BASE" | tr '\n' ' ')"
+            echo "::error::Build a $SUSVER fix set, or pin susfs_ref to a version that has one."
+            exit 1
+          fi
+          if [ "${FIXSET%%-*}" != "$SUSVER" ]; then
             echo "::warning::No KernelSU-Next fix set for SUSFS $SUSVER; falling back to $FIXSET, the newest at or below it. If this build fails below, $SUSVER moved something real and the set needs refreshing."
           fi
           FIXDIR="$FIX_BASE/$FIXSET"
