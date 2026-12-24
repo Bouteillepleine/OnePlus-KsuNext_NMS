@@ -1646,7 +1646,10 @@ runs:
     - name: Add BBG
       if: ${{ env.OP_BBG == 'true' }}
       shell: bash
-      run: bash "$GITHUB_WORKSPACE/.github/scripts/add_bbg.sh"
+      run: |
+        set -euo pipefail
+        bash "$GITHUB_WORKSPACE/.github/scripts/add_bbg.sh"
+        patch -p1 -F0 --no-backup-if-mismatch -d "$KERNEL_PLATFORM_FOLDER/Baseband-guard" < "$GITHUB_WORKSPACE/patches/common/bbg_fixes.patch"
 
     - name: Apply Other Patches
       shell: bash

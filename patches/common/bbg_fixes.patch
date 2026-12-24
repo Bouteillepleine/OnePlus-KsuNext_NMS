@@ -1,0 +1,28 @@
+--- a/kernel_compat.h
++++ b/kernel_compat.h
+@@ -75,7 +75,7 @@
+     bdev = blkdev_get_no_open(dev, true);
+ #endif
+ 
+-    if (IS_ERR(bdev))
++    if (IS_ERR_OR_NULL(bdev))
+         return false;
+ 
+     if (bdev->bd_disk && name_prefix) {
+--- a/tracing/tracing.c
++++ b/tracing/tracing.c
+@@ -79,9 +79,11 @@
+ 	}
+ 
+ 	if (ksu_sid == -1) {
+-                if (security_secctx_to_secid("u:r:ksu:s0", strlen("u:r:ksu:s0"), &ksu_sid) != 0) {
+-                        ksu_sid = -EINVAL;
+-                }
++		u32 sid;
++
++		/* KernelSU adds the type in second_stage, so look again until it is there */
++		if (!security_secctx_to_secid("u:r:ksu:s0", strlen("u:r:ksu:s0"), &sid))
++			ksu_sid = sid;
+         }
+ 
+ 	if (unlikely(
