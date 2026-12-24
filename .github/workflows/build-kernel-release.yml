@@ -221,6 +221,9 @@ jobs:
             fi
           done
           echo "]" >> matrix.json
+          # "hold" in a config keeps that kernel out of every build
+          jq -r '.[] | select(.hold) | "::notice::\(.model) is on hold: \(.hold)"' matrix.json
+          jq 'map(select(.hold | not))' matrix.json > matrix.tmp && mv matrix.tmp matrix.json
           
           jq_filter="."
           
