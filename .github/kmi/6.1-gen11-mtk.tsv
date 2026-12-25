@@ -1,4 +1,4 @@
-# 19 stock kernels, survey of 2026-12-22. crc, symbol, sublevels whose stock modules import it, one of those modules
+# 23 stock kernels, survey of 2026-12-25. crc, symbol, sublevels whose stock modules import it, one of those modules
 0c8597fa	I_BDEV	115,128,157,172	oplus_bsp_dfr_kmsg_wb.ko
 b4e74d22	__ClearPageMovable	115,128,157,172	oplus_bsp_zsmalloc.ko
 e8b6d861	__SetPageMovable	115,128,157,172	oplus_bsp_zsmalloc.ko
@@ -151,7 +151,7 @@ d72f3ec4	__netif_schedule	115,128,157,172	oplus_network_sched.ko
 c60d0620	__num_online_cpus	115,128,157,172	aee_hangdet.ko
 42ec81ae	__of_get_address	115,128,157,172	conninfra.ko
 26f40d9d	__of_parse_phandle_with_args	115,128,157,172	mtk_dynamic_loading_throttling.ko
-5c6cd487	__page_mapcount	157	oplus_bsp_fg_protect.ko
+5c6cd487	__page_mapcount	157,172	oplus_bsp_fg_protect.ko
 bf444ebf	__page_pinner_put_page	115,128,157,172	gz_main_mod.ko
 2ede99c1	__pci_register_driver	115,157,172	wlan_drv_gen4m_6989_6653.ko
 280f9f14	__per_cpu_offset	115,128,157,172	oplus_chg_v2.ko
@@ -219,7 +219,7 @@ d3cf4618	__task_rq_lock	115,128,157,172	oplus_bsp_sched_assist.ko
 3e3bad0a	__tasklet_hi_schedule	115,128,157,172	ccci_dpmaif.ko
 9d2ab8ac	__tasklet_schedule	115,128,157,172	aee_aed.ko
 a20d01ba	__trace_bprintk	115,128,157,172	oplus_bsp_sched_assist.ko
-b1e25684	__trace_bputs	157	oplus_lock_torture.ko
+b1e25684	__trace_bputs	157,172	oplus_lock_torture.ko
 2d41e6f5	__trace_puts	115,128,157,172	mediatek-drm.ko
 942c940f	__trace_trigger_soft_disabled	115,128,157,172	mtk-mbox.ko
 73b88f94	__traceiter_android_vh_thermal_power_cap	115,157,172	oplus_ipa_thermal.ko
@@ -384,7 +384,7 @@ b4b26237	__tracepoint_android_vh_mutex_opt_spin_start	115,128,157,172	oplus_lock
 f5dc2012	__tracepoint_android_vh_mutex_unlock_slowpath	115,128,157,172	oplus_locking_strategy.ko
 af33e17b	__tracepoint_android_vh_mutex_wait_finish	115,128,157,172	oplus_locking_strategy.ko
 63ae9c7e	__tracepoint_android_vh_mutex_wait_start	115,128,157,172	oplus_locking_strategy.ko
-0ba3a10c	__tracepoint_android_vh_page_should_be_protected	157	oplus_bsp_fg_protect.ko
+0ba3a10c	__tracepoint_android_vh_page_should_be_protected	157,172	oplus_bsp_fg_protect.ko
 4d43e945	__tracepoint_android_vh_percpu_rwsem_down_read	157,172	oplus_locking_strategy.ko
 474a7c7a	__tracepoint_android_vh_percpu_rwsem_up_write	157,172	oplus_locking_strategy.ko
 036f4a0a	__tracepoint_android_vh_percpu_rwsem_wq_add	115,128,157,172	oplus_locking_strategy.ko
@@ -556,12 +556,14 @@ e827d155	alloc_io_pgtable_ops	115,128,157,172	mtk_iommu.ko
 a8cf71ff	alloc_netdev_mqs	115,128,157,172	8021q.ko
 5fc72f0e	alloc_pages_exact	115,128,157,172	ffa_v10.ko
 49cd25ed	alloc_workqueue	115,128,157,172	haptic_feedback.ko
+e07fcc50	alloc_workqueue_attrs	172	oplus_wq_dynamic_priority.ko
 1348649e	alt_cb_patch_nops	115,128,157,172	mtk_mdpm.ko
 1d505a43	android_debug_symbol	115,128,157,172	oplus_bsp_mm_osvelte.ko
 7fbbd0bb	android_rvh_probe_register	115,128,157,172	mtk_core_ctl.ko
 86edb09b	android_vh_pcpu_rwsem_handler	115,128	hci_uart.ko
 70e6fa2e	anon_inode_getfd	115,128,157,172	ged.ko
 49b434ee	anon_inode_getfile	115,128,157,172	ged.ko
+21bf6aa9	apply_workqueue_attrs	172	oplus_wq_dynamic_priority.ko
 ceed33cf	arch_freq_scale	115,128,157,172	cpufreq_sugov_ext.ko
 75fb9062	arch_timer_read_counter	115,128,157,172	mcupm.ko
 e0b13336	argv_free	115,128,157,172	oplus_uprobe.ko
@@ -828,6 +830,7 @@ e113bbbc	csum_partial	115,128,157,172	cfg80211.ko
 d25bc5d4	csum_tcpudp_nofold	115,128,157,172	oplus_network_dns_hook.ko
 a2c0f59a	ct_idle_enter	115,128,157,172	mtk-lpm.ko
 52647db1	ct_idle_exit	115,128,157,172	mtk-lpm.ko
+d75ee543	current_work	172	leds-aw210xx.ko
 7b236d82	d_find_alias	115,157,172	oplus_file_record.ko
 4aef61ee	d_path	115,128,157,172	oplus_secure_guard.ko
 45277c97	dapm_clock_event	115,128,157,172	snd-soc-mt6878-afe.ko
@@ -1370,7 +1373,7 @@ d53495d8	flush_dcache_page	115,128,157,172	oplus_bsp_hybridswap_zram.ko
 1148c0ea	flush_delayed_work	115,128,157,172	adsp.ko
 4735ac17	flush_work	115,128,157,172	bluetooth.ko
 42a88286	folio_add_lru	115,128	oplus_bsp_hybridswap_zram.ko
-ad0ae85f	folio_mapping	115,128,157	oplus_bsp_fg_protect.ko
+ad0ae85f	folio_mapping	115,128,157,172	oplus_bsp_fg_protect.ko
 6114128f	folio_referenced	115,128	oplus_bsp_hybridswap_zram.ko
 5aacc70c	folio_wait_bit	115,128,157,172	oplus_bsp_zsmalloc.ko
 03ca71b7	follow_pfn	115,128,157,172	gz_tz_system.ko
@@ -1391,6 +1394,7 @@ b5769105	free_netdev	115,128,157,172	8021q.ko
 eb44339a	free_pages_exact	115,128,157,172	ffa_v10.ko
 fce5a203	free_percpu	115,128,157,172	8021q.ko
 7a6b169c	free_percpu_irq	115,128,157,172	gz_irq_mod.ko
+d321bd99	free_workqueue_attrs	172	oplus_wq_dynamic_priority.ko
 d73653c4	freezer_active	115,128,157,172	mcDrvModule-ffa.ko
 817dcb59	freezing_slow_path	115,128,157,172	mcDrvModule-ffa.ko
 8959e3df	freq_qos_add_notifier	115,128,157,172	mtk_fpsgo.ko
@@ -1814,8 +1818,8 @@ c4f0da12	ktime_get_with_offset	115,128,157,172	bluetooth.ko
 7aa1756e	kvfree	115,128,157,172	bluetooth.ko
 baf22757	kvfree_call_rcu	115,128,157,172	bluetooth.ko
 599fb41c	kvmalloc_node	115,128,157,172	bluetooth.ko
-41bc5097	led_classdev_register_ext	157	leds_aw21012.ko
-b650ed0b	led_classdev_unregister	157	leds_aw21012.ko
+41bc5097	led_classdev_register_ext	157,172	leds_aw21012.ko
+b650ed0b	led_classdev_unregister	157,172	leds_aw21012.ko
 7514d616	led_get_flash_fault	115,157,172	v4l2-flash-led-class.ko
 df9a4d31	led_set_brightness_sync	115,157,172	v4l2-flash-led-class.ko
 7fa21441	led_set_flash_brightness	115,157,172	v4l2-flash-led-class.ko
@@ -2098,7 +2102,7 @@ d31ccb06	of_machine_is_compatible	115,128,157,172	scp.ko
 4fcce10a	of_match_node	115,128,157,172	clkbuf.ko
 39d2055c	of_n_addr_cells	115,157,172	arm_smmu_v3.ko
 98ccdae5	of_n_size_cells	115,157,172	arm_smmu_v3.ko
-1c73ce08	of_node_name_prefix	157	leds-aw22xxx.ko
+1c73ce08	of_node_name_prefix	157,172	leds-aw22xxx.ko
 83f4e866	of_pci_get_max_link_speed	115,157,172	pcie-mediatek-gen3.ko
 c085129c	of_phandle_iterator_init	115,128,157,172	mmqos-common.ko
 a793cd59	of_phandle_iterator_next	115,128,157,172	mmqos-common.ko
@@ -2524,8 +2528,8 @@ f3b817cf	rproc_free	115,128,157,172	apusys.ko
 726e48b1	rproc_report_crash	115,128,157,172	mtk_ccd_remoteproc.ko
 c66701da	rproc_shutdown	115,128,157,172	imgsensor.ko
 8761c87b	rps_needed	115,128,157,172	rps_perf.ko
-f959a2cd	rt_mutex_lock	157	oplus_lock_torture.ko
-2bd44b7e	rt_mutex_unlock	157	oplus_lock_torture.ko
+f959a2cd	rt_mutex_lock	157,172	oplus_lock_torture.ko
+2bd44b7e	rt_mutex_unlock	157,172	oplus_lock_torture.ko
 7167f44f	rtc_class_close	115,128,157,172	oplus_chg_v2.ko
 93c48ae2	rtc_class_open	115,128,157,172	oplus_chg_v2.ko
 e4c2c66c	rtc_ktime_to_tm	115,128,157,172	rtc-mt6685.ko
@@ -2896,7 +2900,7 @@ c8827b75	sysctl_vals	115,128,157,172	scheduler.ko
 3133d901	sysfs_create_bin_file	115,128,157,172	apusys.ko
 8a1b623e	sysfs_create_file_ns	115,128,157,172	apusys.ko
 f43d4bfe	sysfs_create_group	115,128,157,172	oplus_hbp_core.ko
-414679d7	sysfs_create_groups	157	oplus_camera_monitor.ko
+414679d7	sysfs_create_groups	157,172	oplus_camera_monitor.ko
 56591d01	sysfs_create_link	115,128,157,172	sg.ko
 e783e261	sysfs_emit	115,128,157,172	arm_dsu_pmu.ko
 99f2d00a	sysfs_emit_at	115,157,172	oplus_bsp_mm_osvelte.ko
@@ -2904,7 +2908,7 @@ e7fe0752	sysfs_merge_group	115,128,157,172	frs.ko
 9bd9a16d	sysfs_remove_bin_file	115,128,157,172	apusys.ko
 fb705284	sysfs_remove_file_ns	115,128,157,172	apusys.ko
 f1d806db	sysfs_remove_group	115,128,157,172	haptic_feedback.ko
-ea77da66	sysfs_remove_groups	157	oplus_camera_monitor.ko
+ea77da66	sysfs_remove_groups	157,172	oplus_camera_monitor.ko
 dfb076f5	sysfs_remove_link	115,128,157,172	sg.ko
 222e7ce2	sysfs_streq	115,128,157,172	oplus_chg_v2.ko
 4a17ed66	sysrq_mask	115,128,157,172	monitor_hang.ko
@@ -3442,8 +3446,8 @@ db8c9633	ww_mutex_lock_interruptible	115,128,157,172	oplus_bsp_mm_osvelte.ko
 d1154d24	ww_mutex_trylock	115,128,157,172	mtk_heap_debug.ko
 6616e157	ww_mutex_unlock	115,128,157,172	mtk-vcodec-common.ko
 0745a981	xa_erase	115,157,172	arm_smmu_v3.ko
-8fa25c24	xa_find	157	mtk-wp.ko
-df36914b	xa_find_after	157	mtk-wp.ko
+8fa25c24	xa_find	157,172	mtk-wp.ko
+df36914b	xa_find_after	157,172	mtk-wp.ko
 bcad6010	xt_register_match	115,128,157,172	oplus_network_data_module.ko
 46432d8a	xt_unregister_match	115,128,157,172	oplus_network_data_module.ko
 f2c43f3f	zlib_deflate	115,128,157,172	ppp_deflate.ko
