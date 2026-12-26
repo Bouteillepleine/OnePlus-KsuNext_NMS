@@ -399,23 +399,7 @@ jobs:
           active_gki_keys_csv=$(IFS=','; echo "${active_keys[*]:-}")
           echo "active_gki_keys=$active_gki_keys_csv" >> "$GITHUB_OUTPUT"
 
-          NM_HDR_URL="https://raw.githubusercontent.com/Bouteillepleine/NoMount-Suite/$nomount_ref/hookless/src/nomount.h"
-          nomount_version="unknown"
-
-          for attempt in 1 2 3; do
-            hdr="$(curl -fsSL --max-time 30 "$NM_HDR_URL" || true)"
-            if [ -n "$hdr" ]; then
-              nomount_version="$(printf '%s\n' "$hdr" \
-                | sed -n 's/^#define[[:space:]]\+NM_MODULE_VERSION[[:space:]]\+"\([^"]*\)".*/\1/p' \
-                | head -n1)"
-              if [ -n "$nomount_version" ]; then
-                break
-              fi
-            fi
-            nomount_version="unknown"
-            echo "  ⚠️  Attempt $attempt: could not read NM_MODULE_VERSION, retrying..."
-            sleep 5
-          done
+          nomount_version="$(bash .github/scripts/nomount_version.sh "$nomount_ref")" || nomount_version="unknown"
 
           echo "  ✅ NoMount version: $nomount_version"
 
