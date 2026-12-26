@@ -38,9 +38,8 @@ on:
         required: false
         default: 'superseded'
         options:
-          # Same device+kernel, older clang rev. The restore fallback picks the
-          # LEXICOGRAPHICALLY highest clang hash (`sort -r | head -1`), not the
-          # newest, so extra revs can actively serve a staler cache.
+          # Same device+kernel, older flag fingerprint or clang rev, plus old key
+          # schemas.
           - superseded
           # Root flavour this repo no longer builds (e.g. RSKSU after the
           # ReSukiSu -> BakaSu rename).
@@ -55,7 +54,7 @@ on:
       keep_per_group:
         description: 'superseded: keep N newest per flavour+model+kernel group'
         required: false
-        default: '1'
+        default: '2'
 
       device_filter:
         type: choice
@@ -254,6 +253,7 @@ jobs:
         uses: actions/github-script@v9
         env:
           CCACHE_BUDGET_GB: ${{ inputs.ccache_budget_gb }}
+          KEEP_PER_GROUP: ${{ inputs.keep_per_group }}
           FORCE_CLEANUP: ${{ inputs.force_cleanup || github.event_name == 'schedule' }}
         with:
           script: |
@@ -262,6 +262,7 @@ jobs:
             const BUCKET = process.env.CCACHE_BUCKET;
             const FLAVOUR = process.env.KSU_FLAVOUR;
             const budgetGB = Number.parseFloat(process.env.CCACHE_BUDGET_GB || '40');
+            const keepPerGroup = Math.max(1, Number.parseInt(process.env.KEEP_PER_GROUP || '2', 10) || 2);
             const force = process.env.FORCE_CLEANUP === 'true';
 
             const GB = b => (b / 1024 ** 3).toFixed(2);
@@ -321,7 +322,7 @@ jobs:
             let total = 0;
             const byFlavour = new Map();
             const byModel = new Map();
-            const groups = new Map();      // flavour|model|os|kernel -> count
+            const groups = new Map();      // flavour|model|os|kernel|schema -> keys
             let unparsed = 0;
             let orphanModelBytes = 0;
             let foreignBytes = 0;
@@ -332,20 +333,21 @@ jobs:
               const m = KEY_RE.exec(a.name);
               if (!m) { unparsed++; continue; }
 
-              const [, flavour, ver, model, os, kernel, flagfp] = m;
+              const [, flavour, ver, model, os, kernel, flagfp, clang] = m;
 
               byFlavour.set(flavour, (byFlavour.get(flavour) || 0) + a.size);
               byModel.set(model, (byModel.get(model) || 0) + a.size);
 
-              const gk = `${flavour}|${model}|${os}|${kernel}|v${ver}|${flagfp || '-'}`;
-              groups.set(gk, (groups.get(gk) || 0) + 1);
+              const gk = `${flavour}|${model}|${os}|${kernel}|v${ver}`;
+              if (!groups.has(gk)) groups.set(gk, new Set());
+              groups.get(gk).add(`${flagfp}-${clang}`);
               if (Number(ver) < CACHE_SCHEMA) staleSchemaBytes += a.size;
 
               if (flavour !== FLAVOUR) foreignBytes += a.size;
               if (!liveModels.has(model)) orphanModelBytes += a.size;
             }
 
-            const supersededGroups = Array.from(groups.values()).filter(n => n > 1).length;
+            const supersededGroups = Array.from(groups.values()).filter(k => k.size > keepPerGroup).length;
             const shouldCleanup = force || (total / 1024 ** 3) > budgetGB;
 
             core.setOutput('should_cleanup', String(shouldCleanup));
@@ -362,7 +364,7 @@ jobs:
                 ['Total size', `${GB(total)} GB`],
                 ['Budget', `${budgetGB.toFixed(0)} GB`],
                 ['Unparseable names', String(unparsed)],
-                ['Groups with >1 clang rev', String(supersededGroups)],
+                [`Groups with >${keepPerGroup} caches`, String(supersededGroups)],
                 ['Unreachable (old key schema)', `${(staleSchemaBytes / 1024 ** 3).toFixed(2)} GB`],
                 [`Foreign flavour (not ${FLAVOUR})`, `${GB(foreignBytes)} GB`],
                 ['Model gone from configs/', `${GB(orphanModelBytes)} GB`],
@@ -431,7 +433,7 @@ jobs:
             const FLAVOUR = process.env.KSU_FLAVOUR;
             const pattern = process.env.CACHE_PATTERN;
             const deviceFilter = process.env.DEVICE_FILTER;
-            const keepPerGroup = Math.max(1, Number.parseInt(process.env.KEEP_PER_GROUP || '1', 10) || 1);
+            const keepPerGroup = Math.max(1, Number.parseInt(process.env.KEEP_PER_GROUP || '2', 10) || 2);
             const ageDays = Number.parseInt(process.env.CACHE_AGE_DAYS || '30', 10);
             const dryRun = process.env.DRY_RUN === 'true';
             const force = process.env.FORCE_CLEANUP === 'true';
@@ -508,18 +510,16 @@ jobs:
               return it.model === deviceFilter || it.kernel.startsWith(deviceFilter);
             };
 
-            // superseded: within flavour+model+os+kernel+flagfp, the restore fallback key
-            // `<flavour>-v5-<model>-<os>-<kernel>-<flagfp>-` can only ever serve one asset,
-            // so every extra clang rev is dead weight. An asset from an older key schema
-            // is unreachable by any key the builder now emits, so it is superseded outright
-            // -- without this, bumping the schema would strand a full bucket as dead weight.
+            // superseded: keep the N newest per flavour+model+os+kernel. A build with a new
+            // flag fingerprint falls back to the newest of them, so older ones are dead weight.
+            // No build looks for an older key schema, so those all go.
             const supersededIds = new Set();
             if (pattern === 'superseded') {
               const groups = new Map();
               for (const it of items.values()) {
                 if (!it.parsed) continue;
                 if (Number(it.ver) < CACHE_SCHEMA) { supersededIds.add(it.base); continue; }
-                const gk = `${it.flavour}|${it.model}|${it.os}|${it.kernel}|${it.flagfp || '-'}`;
+                const gk = `${it.flavour}|${it.model}|${it.os}|${it.kernel}`;
                 if (!groups.has(gk)) groups.set(gk, []);
                 groups.get(gk).push(it);
               }
@@ -924,7 +924,7 @@ jobs:
               summary.addRaw('- Re-run with `dry_run: false` to apply.\n');
             } else {
               summary
-                .addRaw('- `superseded` is safe to run weekly; it only drops clang revs and old key schemas the restore fallback can never reach.\n')
+                .addRaw('- `superseded` is safe to run weekly; it keeps the newest caches of each device and kernel (`keep_per_group`) and drops old key schemas.\n')
                 .addRaw('- `foreign_flavour` and `orphan_model` are one-offs after a rename or a bisect campaign.\n');
             }
 
@@ -952,7 +952,7 @@ jobs:
           gh workflow run clean-up.yml -f cleanup_type=cache_only -f cache_pattern=superseded -f dry_run=true
           ```
 
-          ### Drop superseded clang revs (keep newest per device+kernel)
+          ### Drop superseded caches (keep the 2 newest per device+kernel)
 
           ```bash
           gh workflow run clean-up.yml -f cleanup_type=cache_only -f cache_pattern=superseded -f force_cleanup=true
