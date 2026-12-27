@@ -92,6 +92,17 @@ OnePlus 16（6.18 内核）的测试内核已就绪。它还没有在真机上�
 
 KernelSU Next 只通过元模块（metamodule）挂载模块。未安装元模块时 root 照常可用，但模块放在 `system/` 下的文件不会被挂载。请安装一个元模块：NoMount Suite 或其他任意一个。
 
+### Play Integrity 与内核名称
+
+每个内核都带有某一个固件的原厂名称与构建日期，通常是最新固件的。如果你的手机运行其他版本，Play Integrity 的 DEVICE 和 STRONG 可能无法通过。请设置你自己固件的值：
+
+1. 在 luigimak 的[在线表格](https://luigimak.github.io/oem-kernel-build-version/)中找到你的固件版本，复制 **Kernel** 与 **Kernel build** 两个值。如果刷入前保存过原厂的 `uname -a`，请优先使用它。
+2. 安装 [SUSFS 模块](https://github.com/sidex15/susfs4ksu-module/releases)并重启。安装时请保持联网，以获取最新的 SUSFS 工具。
+3. 打开模块页面，在 **Kernel Uname** 中把两个值分别填入 **Spoof Kernel Version** 和 **Spoof Kernel Build**，勾选这两项和 **Spoof on boot**，然后点击 **Make it SuS**。
+4. 用 `uname -rv` 检查，再重新测试 Play Integrity。
+
+每次系统更新后都要更新这两个值。
+
 ## NoMount Suite（可选）
 
 NoMount Suite 是一个元模块。其他元模块会把模块文件挂载到系统分区上，应用可以发现这些挂载；NoMount 不做任何挂载，由内核按文件、按应用直接提供模块文件。规则、按应用隐藏与健康检查都在管理器内的 WebUI 中。
