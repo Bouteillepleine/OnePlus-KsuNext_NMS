@@ -1073,43 +1073,14 @@ runs:
         cd "$KERNEL_PLATFORM_FOLDER"
         echo "Adding KernelSU Next..."
 
-        KSUN_SETUP_SCRIPT="$(mktemp /tmp/ksun_setup_XXXXXX.sh)"
-        trap 'rm -f "$KSUN_SETUP_SCRIPT"' EXIT
-
         KSU_INPUT="${{ inputs.ksu_branch_or_hash }}"
-        SETUP_REF="${KSU_INPUT:-dev}"
 
-        echo "Downloading KernelSU Next setup script from $SETUP_REF..."
-        if ! curl --fail --location --proto '=https' --tlsv1.2 -LSs \
-          --retry 5 --retry-delay 5 --retry-all-errors \
-          "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/${SETUP_REF}/kernel/setup.sh" \
-          -o "$KSUN_SETUP_SCRIPT"; then
-          echo "::warning::setup.sh not available at $SETUP_REF, falling back to dev"
-          if ! curl --fail --location --proto '=https' --tlsv1.2 -LSs \
-            --retry 5 --retry-delay 5 --retry-all-errors \
-            "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/dev/kernel/setup.sh" \
-            -o "$KSUN_SETUP_SCRIPT"; then
-            echo "::error::Failed to download KernelSU Next setup.sh after retries"
-            exit 1
-          fi
-        fi
-
-        SCRIPT_SIZE="$(stat -c%s "$KSUN_SETUP_SCRIPT")"
-        if [ "$SCRIPT_SIZE" -lt 512 ]; then
-          echo "::error::Downloaded setup.sh is suspiciously small (${SCRIPT_SIZE} bytes). Aborting."
-          exit 1
-        fi
-
-        if ! head -n1 "$KSUN_SETUP_SCRIPT" | grep -q '^#!'; then
-          echo "::error::Downloaded setup.sh does not start with a shebang. Aborting."
-          exit 1
-        fi
-
-        chmod +x "$KSUN_SETUP_SCRIPT"
-
-        # setup.sh clones and pulls without retrying, and falls back to the default branch if the checkout fails.
+        # setup.sh is run from the checkout itself, so a pinned build never runs unpinned code.
         for try in 1 2 3; do
-          if bash "$KSUN_SETUP_SCRIPT" ${KSU_INPUT:+"$KSU_INPUT"}; then
+          rm -rf KernelSU-Next "$COMMON_KERNEL_FOLDER/drivers/kernelsu"
+          if git clone -q https://github.com/KernelSU-Next/KernelSU-Next \
+            && git -C KernelSU-Next checkout -q "${KSU_INPUT:-HEAD}" \
+            && bash KernelSU-Next/kernel/setup.sh ${KSU_INPUT:+"$KSU_INPUT"}; then
             if [[ ! "$KSU_INPUT" =~ ^[0-9a-f]{40}$ ]] || [ "$(git -C KernelSU-Next rev-parse HEAD)" = "$KSU_INPUT" ]; then
               break
             fi
@@ -1119,9 +1090,8 @@ runs:
             echo "::error::KernelSU Next setup failed 3 times"
             exit 1
           fi
-          echo "::warning::KernelSU Next setup failed (try $try/3), retrying in $((try * 15))s"
-          bash "$KSUN_SETUP_SCRIPT" --cleanup || rm -rf KernelSU-Next
-          sleep $((try * 15))
+          echo "::warning::KernelSU Next setup failed (try $try/3), retrying in $((try * 30))s"
+          sleep $((try * 30))
         done
         git submodule update --init --recursive
         cd KernelSU-Next/kernel
