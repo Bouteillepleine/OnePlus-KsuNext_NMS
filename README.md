@@ -116,6 +116,17 @@ KernelSU Next mounts modules only through a metamodule. Without one, root works,
 > [!NOTE]
 > The spoofed package name changes with each build. Update hiding rules that name it.
 
+### Kernel name for Play Integrity
+
+Each kernel carries the stock name and build date of one firmware, usually the newest. If your phone runs another version, Play Integrity can fail DEVICE and STRONG. Set the values of your own firmware:
+
+1. Find your exact firmware in luigimak's [web table](https://luigimak.github.io/oem-kernel-build-version/) and copy its **Kernel** and **Kernel build** values. If you saved your stock `uname -a` before flashing, use that instead.
+2. Install the [SUSFS module](https://github.com/sidex15/susfs4ksu-module/releases) while online, so it gets the current SUSFS tool, and reboot.
+3. Open the module's page, go to **Kernel Uname**, paste the two values into **Spoof Kernel Version** and **Spoof Kernel Build**, tick both boxes and **Spoof on boot**, then tap **Make it SuS**.
+4. Check with `uname -rv`, then test Play Integrity again.
+
+Change the values after each system update.
+
 ## NoMount Suite (optional)
 
 NoMount Suite is a metamodule. Other metamodules mount module files over the system partitions, and apps can find those mounts. NoMount mounts nothing: the kernel serves module files in place, per file and per app. Rules, per-app hiding and health checks live in its WebUI, inside your manager.
@@ -159,7 +170,7 @@ Without the Suite, the NoMount code in the kernel stays idle.
 |---|---|
 | **Do I need NoMount Suite?** | No. Any metamodule mounts your modules. Pick NoMount Suite if you want no mounts for apps to find, and per-app rules. |
 | **Can I use NoMount Suite on another kernel?** | The `00_` ZIP attached here needs NoMount built into the kernel, as it is in these builds. For other GKI kernels, NoMount Suite ships an `01_` ZIP that loads NoMount as a kernel module; see [its README](https://github.com/Bouteillepleine/NoMount-Suite#supported-kernels). |
-| **Will it pass Play Integrity or my bank?** | A custom kernel may break hardware key attestation (STRONG, Wallet), and nothing here restores it. NoMount Suite only removes the mount signal. Test with your own apps. |
+| **Will it pass Play Integrity or my bank?** | A custom kernel may break hardware key attestation (STRONG, Wallet), and nothing here restores it. If DEVICE fails too, set your [firmware's kernel name](#kernel-name-for-play-integrity). NoMount Suite only removes the mount signal. Test with your own apps. |
 
 ## Building it yourself
 
