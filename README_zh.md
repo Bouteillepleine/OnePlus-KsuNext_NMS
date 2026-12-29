@@ -72,11 +72,11 @@ OnePlus 16（6.18 内核）的测试内核已就绪。它还没有在真机上�
 
 - 固件：国行 `17.0.2.301` 或 `17.0.2.302`（内核相同）。刷入前，`uname -r` 必须显示 `6.18.21-android17-5-g5489049a8442-ab16881216-4k`。
 - 警告：`17.0.2.302` 提高了 TrustZone 防回滚等级。升级到 302 后，切勿刷入 301 或更旧的固件；`17.0.0.152` 的 EDL 包也无法再救砖。使用 gbl-root-hawi 的用户请停留在 301。
-- 内容：KernelSU Next + SUSFS。不含 NoMount，请不要安装 NoMount Suite。
-- [op16-test-2](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/tag/op16-test-2)：两个内核 ZIP（先刷 `B-safe`，能开机后再试 `A`）、管理器（test-1 的管理器不适用），以及原厂 `17.0.2.301` 的 `boot.img`（302 与之相同），以备还原。
+- 内容：KernelSU Next，或 KernelSU Next + SUSFS。不含 NoMount，请不要安装 NoMount Suite。
+- [op16-test-3](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/tag/op16-test-3)：两个内核，仅 root（先刷这个）与 root + SUSFS，各有 ZIP（已 root 的手机，用 Kernel Flasher 刷入）和 `boot_….img`（未 root 的手机），另有管理器，以及原厂 `17.0.2.301` 的 `boot.img`（302 与之相同），以备还原。
 
-1. 如果曾以 LKM 模式安装过 KernelSU 或安装过 Magisk，先刷回当前固件（301 或 302）的原厂 `init_boot`。备份你自己的 `boot.img`。
-2. 用 Kernel Flasher 刷入内核 ZIP，安装管理器，然后重启。
+1. 备份数据和你自己的 `boot.img`。
+2. 已 root：用 Kernel Flasher 刷入 ZIP 并安装管理器。如果当前的 root 来自 AERA、KernelSU LKM 或 Magisk，刷完 ZIP 后再进入 bootloader，刷回当前固件（301 或 302）的原厂 `init_boot`，然后重启。未 root（bootloader 须已解锁）：先执行 `adb reboot bootloader`，再执行 `fastboot flash boot <boot_….img>` 和 `fastboot reboot`，然后安装管理器。
 3. 如果无法开机：等待 3 分钟，记下是否自动重启。然后进入 fastboot，执行 `fastboot flash boot OP16_PYB110_17.0.2.301_CN01_stock_boot.img`，开机后立即运行 `adb bugreport`（保留失败那次启动的日志）并附在 Issue 中。
 
 请在 [Issues](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/issues) 中告诉我们：能否开机、root 是否正常，以及哪些功能异常（Wi-Fi、相机、指纹、基带、充电）。
