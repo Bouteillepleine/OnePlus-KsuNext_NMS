@@ -46,7 +46,7 @@ If these kernels work well on your phone, a ⭐ star on this repo helps other pe
 | [NoMount Suite](https://github.com/Bouteillepleine/NoMount-Suite) | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
 | [SUSFS v2.4.0](https://gitlab.com/simonpunk/susfs4ksu) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [VPNHide](https://github.com/soranerai/vpnhide_next) | ⚙️ | ⚙️ | ⚙️ | ⚙️ | ⚙️ |
-| [Critical CVE fixes](https://github.com/Bouteillepleine/kernel_patches) | 12 | 16 | 20 | 21 | 19 |
+| [Critical CVE fixes](https://github.com/Bouteillepleine/kernel_patches) | 25 | 32 | 42 | 43 | 43 |
 | [BORE CPU scheduler](https://github.com/firelzrd/bore-scheduler) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [ADIOS I/O scheduler](https://github.com/firelzrd/adios) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [BBRv3 and ECN (TCP)](https://github.com/google/bbr) | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -67,7 +67,7 @@ If these kernels work well on your phone, a ⭐ star on this repo helps other pe
 Per-feature notes and how to switch each one off: [docs/features.md](docs/features.md).
 
 - **ADIOS** is 43% faster than mq-deadline on cold app launches under write load. [Benchmark](docs/adios-benchmark.md).
-- **Security**: 25 critical upstream CVE fixes, applied only where the source still lacks them. [List](docs/cve.md).
+- **Security**: 49 critical upstream CVE fixes, applied only where the source still lacks them. [List](docs/cve.md).
 
 ### Opt-in
 
