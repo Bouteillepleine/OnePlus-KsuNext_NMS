@@ -1,7 +1,9 @@
-- **新机型：** OnePlus 11R（5.10.246）、15R（6.12.58）、Nord CE4（5.15.197）、Nord CE5（6.1.172）、Nord CE6（6.1.157）、Pad Pro（6.1.141）、Turbo 6（6.6.118）与 Turbo 6V（6.1.157）。
-- <mark>**VPNHide（新增，可选）：**</mark>按 UID 过滤内核自身的应答，对选定应用隐藏 VPN。所有机型默认关闭。需要 [VPNHide Next](https://github.com/soranerai/vpnhide_next) 的守护进程与 LSPosed 应用才能隐藏任何内容；它还会新增固定的 `/dev/vpnhide_ctrl` 节点，因此只刷内核、不装用户态组件反而更容易被检测。
-- **固定来源：** `.github/pins.json` 固定了 root 管理器（KernelSU Next `dev` @ `8d5f83e6`）、VPNHide 后端（`6022782`）以及各 KMI 的 SUSFS 提交（均为 v2.4.0）· 重新构建同一标签将使用相同来源。
-- **SUSFS v2.4.0** 在所有内核上更新到 2026-12-13 的提交（KernelSU 同步、符号列表更新）。
-- **CVE-2026-63808**（exfat）通过第二个变体，现在也适用于 5.10 与 6.1 · 仍为 25 个独立修复，各内核数量不变。
-- **KernelSU Next** 更新到 `8d5f83e6`（android17-6.18 LKM 构建）· 重新同步 SUSFS 修复补丁、修复 allowlist 并刷新文件哈希。
-- **5.10 GKI：** oplus binder 描述符 KABI 钩子。
+- **NoMount 1.36.19**，并附带 NoMount Suite v1.4.2：更新或卸载文件被模块替换的应用时，不再损坏 data 分区。
+- **一加 12（17.0.2.300）：** 修复无限重启。
+- **BORE 7.0.6** 现也用于 6.1 与 6.6。任务在暂停或更改优先级时保留其评分。
+- **SUSFS** 更新到 12 月 29 日的版本：隐藏的文件、挂载和容器留下的痕迹更少。
+- **存储：** f2fs 与共享存储最多新增四项修复，视内核而定。
+- **BBRv3 与 NTSync：** 修正丢包处理与线程等待。
+- **6.12.81 与 6.12.92：** `/proc/version` 显示与固件相同的编译器。
+- **安装程序：** 在 Magisk 警告处取消时，会以错误结束，而不再显示“Done!”。
+- **KernelSU Next** 33767 → 33780。
