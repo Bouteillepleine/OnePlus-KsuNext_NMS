@@ -2655,6 +2655,14 @@ runs:
       shell: bash
       env:
         PYTHONWARNINGS: "ignore:invalid escape sequence"
+        # inputs reach run as env: a run block holding an expression is capped at 21000 chars
+        BK_TIMESTAMP: ${{ inputs.build_timestamp }}
+        BK_CLEAN: ${{ inputs.clean }}
+        BK_OPT: ${{ inputs.optimize_level }}
+        BK_MLGO: ${{ inputs.enable_mlgo }}
+        BK_AFDO: ${{ inputs.enable_afdo }}
+        BK_BORE: ${{ inputs.enable_bore }}
+        BK_DEBUG: ${{ inputs.debug }}
       run: |
         set -euo pipefail
         echo "::group::Build kernel with ccache optimization"
@@ -2702,8 +2710,8 @@ runs:
         
         KERNEL_BUILD_DATE=$(date -u)
         export SOURCE_DATE_EPOCH=$COMMIT_TIMESTAMP
-        if [ -n "${{ inputs.build_timestamp }}" ]; then
-          export KBUILD_BUILD_TIMESTAMP="${{ inputs.build_timestamp }}"
+        if [ -n "$BK_TIMESTAMP" ]; then
+          export KBUILD_BUILD_TIMESTAMP="$BK_TIMESTAMP"
           echo "📅 Using custom build timestamp: $KBUILD_BUILD_TIMESTAMP"
         elif [ -n "${OP_KTIMESTAMP:-}" ]; then
           export KBUILD_BUILD_TIMESTAMP="$OP_KTIMESTAMP"
@@ -2725,7 +2733,7 @@ runs:
         export HOSTCC="ccache clang"
         export HOSTCXX="ccache clang++"
         
-        if [ "${{ inputs.clean }}" = "false" ]; then
+        if [ "$BK_CLEAN" = "false" ]; then
           echo "🚀 ccache-accelerated build"
         else
           echo "🧹 Clean build mode"
@@ -2763,7 +2771,7 @@ runs:
           sed -i 's/scm_version="$(scm_version --short)"/scm_version=""/' scripts/setlocalversion
         fi
         
-        if [ "${{ inputs.optimize_level }}" = "O3" ]; then
+        if [ "$BK_OPT" = "O3" ]; then
           scripts/config --file "$OUT/.config" -d CC_OPTIMIZE_FOR_PERFORMANCE -e CC_OPTIMIZE_FOR_PERFORMANCE_O3
           KCFLAGS_EXTRA="-O3"
         else
@@ -2787,7 +2795,7 @@ runs:
         # input, and both are on by default, so it must not fail the build.
         MLGO_ON=false
         MLGO_ROUTE=none
-        if [ "${{ inputs.enable_mlgo }}" = false ]; then
+        if [ "$BK_MLGO" = false ]; then
           echo "   MLGO regalloc advisor off: enable_mlgo=false"
         else
           MLGO_PROBE="${RUNNER_TEMP:-/tmp}/mlgo_probe.c"
@@ -2796,7 +2804,7 @@ runs:
           # decision to make, so the release advisor is never consulted and the probe
           # passes on a clang that carries no model.
           printf '%s' 'long f(long*a){long s=0,b=1,c=2,d=3,e=4,g=5,h=6,i=7,j=8,k=9,l=10,m=11,n=12,o=13,p=14,q=15;for(int x=0;x<16;x++){s+=a[x]^b;b*=a[x]+c;c^=a[x]|d;d+=a[x]&e;e*=a[x]^g;g+=a[x]+h;h^=a[x]*i;i+=a[x]^j;j*=a[x]+k;k^=a[x]|l;l+=a[x]&m;m*=a[x]^n;n+=a[x]+o;o^=a[x]*p;p+=a[x]^q;q*=a[x]+s;}return s^b^c^d^e^g^h^i^j^k^l^m^n^o^p^q;}' > "$MLGO_PROBE"
-          if [ "${{ env.OP_LTO}}" = none ]; then
+          if [ "$OP_LTO" = none ]; then
             if clang -O2 -mllvm -regalloc-enable-advisor=release --target=aarch64-linux-gnu -c "$MLGO_PROBE" -o /dev/null >"$MLGO_ERR" 2>&1; then
               KCFLAGS_EXTRA="-mllvm -regalloc-enable-advisor=release ${KCFLAGS_EXTRA}"
               MLGO_ON=true
@@ -2834,7 +2842,7 @@ runs:
               export NMS_LD_MLLVM="-mllvm=-regalloc-enable-advisor=release"
               MLGO_ON=true
               MLGO_ROUTE=linker
-              echo "🧠 MLGO regalloc advisor enabled (link time, LTO=${{ env.OP_LTO}})"
+              echo "🧠 MLGO regalloc advisor enabled (link time, LTO=$OP_LTO)"
             else
               echo "   MLGO regalloc advisor unavailable at link time: this lld has no AOT regalloc-eviction model"
               # A toolchain that predates the advisor rejects the flag outright, and
@@ -2865,7 +2873,7 @@ runs:
         AFDO_PROFILE=""
         AFDO_ARGS=()
         AFDO_BRANCH="$OP_BRANCH"
-        if [ "${{ inputs.enable_afdo }}" = false ]; then
+        if [ "$BK_AFDO" = false ]; then
           echo "   AutoFDO off: enable_afdo=false"
           AFDO_BRANCH=disabled
         elif [ "$OP_KERNEL_VERSION" = 6.6 ]; then
@@ -2910,12 +2918,12 @@ runs:
 
         scripts/config --file "$OUT/.config" -e LTO_CLANG -d LTO_CLANG_NONE -d LTO_CLANG_THIN -d LTO_CLANG_FULL
         
-        case "${{ env.OP_LTO}}" in
+        case "$OP_LTO" in
           "none") scripts/config --file "$OUT/.config" -e LTO_CLANG_NONE ;;
           "thin") scripts/config --file "$OUT/.config" -e LTO_CLANG_THIN ;;
           "full") scripts/config --file "$OUT/.config" -e LTO_CLANG_FULL ;;
           *)
-            echo "::error::Unsupported LTO option: ${{ env.OP_LTO}}"
+            echo "::error::Unsupported LTO option: $OP_LTO"
             exit 1
             ;;
         esac
@@ -2970,7 +2978,7 @@ runs:
         fi
         case "${KERNEL_VER}" in
           6.18|6.12|6.6|6.1|5.15|5.10)
-            [ "${{ inputs.enable_bore }}" = "true" ] && REQUIRED_SYMS="$REQUIRED_SYMS CONFIG_SCHED_BORE" ;;
+            [ "$BK_BORE" = "true" ] && REQUIRED_SYMS="$REQUIRED_SYMS CONFIG_SCHED_BORE" ;;
         esac
         # KSU_SUSFS depends on THREAD_INFO_IN_TASK, so olddefconfig silently drops
         # the whole SUSFS set on a tree that lacks it and the kernel builds without
@@ -3010,7 +3018,7 @@ runs:
         echo "Device: ${OP_MODEL}"
         echo "Kernel: ${KERNEL_FULL_VER}"
         echo "Threads: $(nproc --all)"
-        echo "Optimization: ${{ inputs.optimize_level }}"
+        echo "Optimization: $BK_OPT"
         echo "KCFLAGS: ${KCFLAGS:0:150}..."
         echo "KCPPFLAGS: ${KCPPFLAGS:0:150}..."
         if [ "$AFDO_ON" = true ]; then echo "AutoFDO: $AFDO_PROFILE"; else echo "AutoFDO: off"; fi
@@ -3037,7 +3045,7 @@ runs:
         BUILD_START=$(date +%s)
         set -o pipefail
         
-        if [ "${{ inputs.debug }}" == "true" ]; then
+        if [ "$BK_DEBUG" == "true" ]; then
           make LD="$COMMON_KERNEL_FOLDER/ld-wrapper" HOSTLD="$COMMON_KERNEL_FOLDER/ld-wrapper" -j"$(nproc --all)" O="$OUT" KCFLAGS="$KCFLAGS" KCPPFLAGS="$KCPPFLAGS" "${AFDO_ARGS[@]}" Image modules 2>&1 | tee build.log
           make LD="$COMMON_KERNEL_FOLDER/ld-wrapper" HOSTLD="$COMMON_KERNEL_FOLDER/ld-wrapper" -j"$(nproc --all)" O="$COMMON_KERNEL_FOLDER/out" KCFLAGS="$KCFLAGS" KCPPFLAGS="$KCPPFLAGS" INSTALL_MOD_PATH="$COMMON_KERNEL_FOLDER/out/install" "${AFDO_ARGS[@]}" modules_install 2>&1 | tee install.log
           
