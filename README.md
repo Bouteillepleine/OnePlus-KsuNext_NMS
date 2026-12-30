@@ -24,6 +24,8 @@ Based on [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/One
 |---|---|
 | [Download the latest release](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/latest)<br>Your device's kernel ZIP and the manager APK | 1. Flash the kernel ZIP with [Kernel Flasher](https://github.com/fatalcoder524/KernelFlasher/releases)<br>2. Install the manager APK<br>3. Reboot<br>Details: [Installation](#installation) |
 
+If these kernels work well on your phone, a ⭐ star on this repo helps other people find them. Telling a friend helps too. Thank you!
+
 ## What's in a release
 
 | | File | Notes |
