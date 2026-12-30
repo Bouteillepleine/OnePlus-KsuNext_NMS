@@ -143,12 +143,13 @@ jobs:
             echo "ℹ️  '$REV' is not a commit sha: re-mirroring $FILENAME instead of trusting the cached copy."
           fi
 
+          # A split file counts as complete once its .partaa is there, so that part always goes up last.
           echo "🔍 Checking if $FILENAME exists in mirror..."
 
           # Private repo + draft release: github.com/<repo>/releases/download/<tag>
           # 404s and the tag is not resolvable anonymously, so query the asset list
           # via the authenticated gh CLI (which finds drafts by tag_name) instead.
-          CACHED_ASSETS="$(gh release view "$RELEASE_TAG" --repo "$TARGET_REPO" --json assets -q '.assets[].name' 2>/dev/null || true)"
+          CACHED_ASSETS="$(gh release view "$RELEASE_TAG" --repo "$TARGET_REPO" --json assets -q '.assets[] | select(.state == "uploaded") | .name' 2>/dev/null || true)"
 
           if grep -qxF "$FILENAME" <<<"$CACHED_ASSETS" || grep -qxF "${FILENAME}.partaa" <<<"$CACHED_ASSETS"; then
             CACHED=true
@@ -166,9 +167,9 @@ jobs:
           if [ "$IMMUTABLE" = true ]; then
             PARENT_REPO="$(gh api "repos/$TARGET_REPO" --jq '.parent.full_name // empty' 2>/dev/null || true)"
             if [ -n "$PARENT_REPO" ]; then
-              PARENT_ASSETS="$(gh release view "$RELEASE_TAG" --repo "$PARENT_REPO" --json assets -q '.assets[].name' 2>/dev/null || true)"
-              mapfile -t PARENT_FILES < <(grep -xE "${FILENAME//./\\.}(\\.part[a-z]{2})?" <<<"$PARENT_ASSETS" || true)
-              if [ "${#PARENT_FILES[@]}" -gt 0 ]; then
+              PARENT_ASSETS="$(gh release view "$RELEASE_TAG" --repo "$PARENT_REPO" --json assets -q '.assets[] | select(.state == "uploaded") | .name' 2>/dev/null || true)"
+              mapfile -t PARENT_FILES < <(grep -xE "${FILENAME//./\\.}(\\.part[a-z]{2})?" <<<"$PARENT_ASSETS" | sort -r)
+              if grep -qxF -e "$FILENAME" -e "$FILENAME.partaa" <<<"$PARENT_ASSETS"; then
                 for f in "${PARENT_FILES[@]}"; do
                   echo "📥 Copying $f from $PARENT_REPO"
                   gh release download "$RELEASE_TAG" --repo "$PARENT_REPO" --pattern "$f" --clobber
@@ -226,7 +227,7 @@ jobs:
             echo "⚠️ File > 2GB. Splitting..."
             split -b 1500M -a 2 "$FILENAME" "${FILENAME}.part"
 
-            for part in "${FILENAME}".part*; do
+            for part in $(ls -r "$FILENAME".part*); do
               echo "📤 Uploading $part..."
               gh release upload "$RELEASE_TAG" "$part" --clobber --repo "$TARGET_REPO"
             done

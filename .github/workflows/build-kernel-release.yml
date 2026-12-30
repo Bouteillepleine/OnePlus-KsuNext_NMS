@@ -693,7 +693,7 @@ jobs:
             git curl ca-certificates build-essential clang lld flex bison \
             libelf-dev libssl-dev libncurses-dev zlib1g-dev liblz4-tool \
             libxml2-utils rsync unzip dwarves file python3 ccache jq bc dos2unix kmod libdw-dev elfutils pigz
-          sudo apt-get clean
+          sudo apt-get clean || true # the disk clean-up may still hold apt's lock
           echo "✅ Dependencies installed"
           echo "::endgroup::"
 
