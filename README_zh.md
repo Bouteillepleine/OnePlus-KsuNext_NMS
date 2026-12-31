@@ -19,7 +19,7 @@
 > - 🔌 连接电脑时以 900 mA 充电，而非 500 mA
 > - ⚡ 支持的机型在所有地区均可使用 55 W USB-C（PPS）满功率充电
 > - 🎮 多数 5.10 与 5.15 机型支持旁路充电
-> - 📱 内存将满时应用启动更快（6.1 及以上）
+> - 📱 内存将满时应用启动更快（6.1、6.6、6.12）
 >
 > 可选功能，[自行构建](https://github.com/Bouteillepleine/OPlus-Kernels_SUSFS_NMS/blob/master/README_zh.md#构建)时开启：
 > - 🕹️ 游戏手柄：Switch 2、Switch Pro、Xbox、Stadia、罗技方向盘

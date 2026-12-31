@@ -28,7 +28,7 @@ Based on [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/One
 > - 🔌 Charges at 900 mA from a computer instead of 500 mA
 > - ⚡ Full 55 W USB-C (PPS) charging in every region, on phones that support it
 > - 🎮 Bypass charging on most 5.10 and 5.15 phones
-> - 📱 Quicker app start when memory is nearly full (6.1 and newer)
+> - 📱 Quicker app start when memory is nearly full (6.1, 6.6 and 6.12)
 >
 > Optional, when you [build your own](https://github.com/Bouteillepleine/OPlus-Kernels_SUSFS_NMS#building):
 > - 🕹️ Game controllers: Switch 2, Switch Pro, Xbox, Stadia, Logitech wheels
