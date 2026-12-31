@@ -11,6 +11,25 @@
 > [!WARNING]
 > 自定义内核可能导致硬件密钥认证失效：Google Wallet 感应支付、Play Integrity **STRONG** 及部分银行应用可能无法使用。解锁 Bootloader 会**清除全部数据**。刷入前请备份原厂 `boot.img`，风险自负。
 
+> [!TIP]
+> **欢迎测试我们的新内核：[OPlus Kernels](https://github.com/Bouteillepleine/OPlus-Kernels_SUSFS_NMS/blob/master/README_zh.md)**
+>
+> 适用于一加、OPPO 与 Realme，可选 KernelSU、KernelSU Next、SukiSU Nova、BakaSU 或 FinaSU。新增功能：
+> - 🔋 闹钟前后更快进入休眠
+> - 🔌 连接电脑时以 900 mA 充电，而非 500 mA
+> - ⚡ 支持的机型在所有地区均可使用 55 W USB-C（PPS）满功率充电
+> - 🎮 多数 5.10 与 5.15 机型支持旁路充电
+> - 📱 内存将满时应用启动更快（6.1、6.6、6.12）
+>
+> 可选功能，[自行构建](https://github.com/Bouteillepleine/OPlus-Kernels_SUSFS_NMS/blob/master/README_zh.md#构建)时开启：
+> - 🕹️ 游戏手柄：Switch 2、Switch Pro、Xbox、Stadia、罗技方向盘
+> - 💿 用大型 ISO 文件启动电脑
+> - 🌐 通过 USB 使用其他手机或 4G 网卡的网络
+> - 🔒 AmneziaWG VPN
+> - 🛠️ 仅在连接电脑时开启 USB 调试
+>
+> [全部功能](https://github.com/Bouteillepleine/OPlus-Kernels_SUSFS_NMS/blob/master/README_zh.md#功能) · [下载](https://github.com/Bouteillepleine/OPlus-Kernels_SUSFS_NMS/releases/latest) · [反馈是否正常或无限重启](https://github.com/Bouteillepleine/OPlus-Kernels_SUSFS_NMS/issues/new?template=test.yml)
+
 | ⬇️ 下载 | 📲 安装 |
 |---|---|
 | [下载最新 Release](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/latest)<br>你机型的内核 ZIP 与管理器 APK | 1. 用 [Kernel Flasher](https://github.com/fatalcoder524/KernelFlasher/releases) 刷入内核 ZIP<br>2. 安装管理器 APK<br>3. 重启<br>详见：[安装](#安装) |

@@ -20,6 +20,25 @@ Based on [WildKernels/OnePlus_KernelSU_SUSFS](https://github.com/WildKernels/One
 > [!WARNING]
 > A custom kernel can break hardware key attestation: Google Wallet tap-to-pay, Play Integrity STRONG and some banking apps may stop working. Unlocking the bootloader wipes your data. Back up your stock `boot.img` and flash at your own risk.
 
+> [!TIP]
+> **Help us test our new kernels: [OPlus Kernels](https://github.com/Bouteillepleine/OPlus-Kernels_SUSFS_NMS)**
+>
+> For OnePlus, OPPO and Realme, with KernelSU, KernelSU Next, SukiSU Nova, BakaSU or FinaSU. New there:
+> - 🔋 Falls asleep sooner around alarms
+> - 🔌 Charges at 900 mA from a computer instead of 500 mA
+> - ⚡ Full 55 W USB-C (PPS) charging in every region, on phones that support it
+> - 🎮 Bypass charging on most 5.10 and 5.15 phones
+> - 📱 Quicker app start when memory is nearly full (6.1, 6.6 and 6.12)
+>
+> Optional, when you [build your own](https://github.com/Bouteillepleine/OPlus-Kernels_SUSFS_NMS#building):
+> - 🕹️ Game controllers: Switch 2, Switch Pro, Xbox, Stadia, Logitech wheels
+> - 💿 Boot a PC from big ISO files
+> - 🌐 Internet from another phone or 4G stick over USB
+> - 🔒 AmneziaWG VPN
+> - 🛠️ USB debugging only while on a PC
+>
+> [All features](https://github.com/Bouteillepleine/OPlus-Kernels_SUSFS_NMS#features) · [Download](https://github.com/Bouteillepleine/OPlus-Kernels_SUSFS_NMS/releases/latest) · [Tell us if it works or bootloops](https://github.com/Bouteillepleine/OPlus-Kernels_SUSFS_NMS/issues/new?template=test.yml)
+
 | ⬇️ Download | 📲 Install |
 |---|---|
 | [Download the latest release](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/latest)<br>Your device's kernel ZIP and the manager APK | 1. Flash the kernel ZIP with [Kernel Flasher](https://github.com/fatalcoder524/KernelFlasher/releases)<br>2. Install the manager APK<br>3. Reboot<br>Details: [Installation](#installation) |
