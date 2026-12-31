@@ -6,7 +6,7 @@
 Bugs exploited in the wild, app-reachable use-after-frees (binder, futex, af_unix, epoll, timers,
 pipe, memfd), a wacom HID use-after-free reachable through /dev/uhid from adb shell, remote TCP, UDP and
 IP-fragment bugs, and an exFAT bug reachable from a plugged-in drive.
-Fixes per kernel: 5.10: **25** · 5.15: **32** · 6.1: **42** · 6.6: **43** · 6.12: **43**. Each kernel applies only the fixes its source still lacks; the build
+Fixes per kernel: 5.10: **26** · 5.15: **33** · 6.1: **43** · 6.6: **44** · 6.12: **44**. Each kernel applies only the fixes its source still lacks; the build
 log lists the result per CVE.
 
 | CVE | Fix | Kernels |
@@ -57,6 +57,7 @@ log lists the result per CVE.
 | [CVE-2026-143202](https://nvd.nist.gov/vuln/detail/CVE-2026-143202) | udp: do not use a cross-family sk_rx_dst in early demux | 5.10 · 5.15 · 6.1 · 6.6 · 6.12 |
 | [CVE-2026-143222](https://nvd.nist.gov/vuln/detail/CVE-2026-143222) | af_unix: Remove gc_in_progress check in unix_peek_fpl(). | 6.1 · 6.6 · 6.12 |
 | [CVE-2026-146124](https://nvd.nist.gov/vuln/detail/CVE-2026-146124) | signal: fix lockup in complete_signal() racing with mt exec | 6.12 |
+| [CVE-2026-146208](https://nvd.nist.gov/vuln/detail/CVE-2026-146208) | net: initialize sk_peer_lock in cloned sockets | 5.10 · 5.15 · 6.1 · 6.6 · 6.12 |
 | [CVE-2026-146253](https://nvd.nist.gov/vuln/detail/CVE-2026-146253) | udp: only quit inuse scan early on identical SO_REUSEPORT sockets | 5.10 · 5.15 · 6.1 · 6.6 · 6.12 |
 | [CVE-2026-157637](https://nvd.nist.gov/vuln/detail/CVE-2026-157637) | tcp: Don't queue skb to listener's backlog. | 5.10 · 5.15 · 6.1 · 6.6 · 6.12 |
 | [CVE-2026-157839](https://nvd.nist.gov/vuln/detail/CVE-2026-157839) | tcp: fix IPv4/IPv6 type confusion on receive | 5.10 · 5.15 · 6.1 · 6.6 · 6.12 |
