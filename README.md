@@ -125,7 +125,7 @@ OnePlus 16 (6.18) testers: see [op16-test-3](https://github.com/Bouteillepleine/
 
 ## Installation
 
-OnePlus made for China, on ColorOS 17? [Check fastboot first](#chinese-phones-on-coloros-17-with-unapproved-bootloader).
+OnePlus made for China, on ColorOS 17? [Check fastboot first](#coloros17-fastboot).
 
 You need an unlocked bootloader, a backup of your stock `boot.img`, and [Kernel Flasher](https://github.com/fatalcoder524/KernelFlasher/releases).
 
@@ -139,7 +139,10 @@ KernelSU Next mounts modules only through a metamodule. Without one, root works,
 > [!NOTE]
 > The spoofed package name changes with each build. Update hiding rules that name it.
 
-### Chinese phones on ColorOS 17 with unapproved bootloader
+<a id="coloros17-fastboot"></a>
+
+<details>
+<summary><b>Chinese phones on ColorOS 17 with unapproved bootloader</b></summary>
 
 ColorOS 17 blocks fastboot on phones made for China, unless OnePlus approved the bootloader unlock. Global, EU or Indian firmware on them doesn't change that. Phones made for other regions are fine.
 
@@ -149,12 +152,12 @@ Without fastboot, you can't flash your stock `boot.img` back if a kernel doesn't
 
 1. **Check:** run `adb reboot bootloader`. If the fastboot screen stays, you're done. If the phone restarts, go on.
 2. **Get the old bootloader:** take `abl.img` from the last ColorOS 16 or OxygenOS 16 of the model shown in Settings. The [guide](https://github.com/yashaswee-exe/AndroidGuides/wiki/Fixing-bootloader-on-ColorOS17) shows how. An `abl` from another model can brick the phone.
-3. **Flash it:** `adb reboot fastboot`, then `fastboot flash abl abl.img`, then `fastboot reboot`. With root and no PC, use option 2 of the guide, but don't rename the file.
+3. **Flash it:** `adb reboot fastboot`, then `fastboot flash abl abl.img`, then `fastboot reboot`.
 4. **Check again** with step 1, then flash the kernel.
 
 You only need `abl`, not `engineering_cdt`. Repeat after each system update. The Chinese Ace 5 Racing and Pad (OPD2407) are blocked too, but this doesn't work on them.
 
-We checked this in the firmware files, not on a phone yet. Tell us if it worked.
+</details>
 
 ### Kernel name for Play Integrity
 
