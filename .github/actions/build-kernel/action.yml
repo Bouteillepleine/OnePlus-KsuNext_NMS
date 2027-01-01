@@ -1830,6 +1830,19 @@ runs:
           || { echo "::error::the f2fs lookup patch does not apply to this tree"; exit 1; }
         echo "this tree already finds them"
 
+    # The phones' own drivers keep other data at the place where this kernel would record locks.
+    - name: Keep the lock debug switch off on MediaTek 6.1
+      if: ${{ env.KERNEL_VER == '6.1' && contains(env.OP_BRANCH, '/mt') }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        f="$COMMON_KERNEL_FOLDER/kernel/locking/oplus_locking.c"
+        if [ ! -e "$f" ] && [ ! -L "$f" ]; then
+          echo "this source has no lock debug switch"
+          exit 0
+        fi
+        patch -F0 --no-backup-if-mismatch "$(realpath "$f")" < "$GITHUB_WORKSPACE/patches/6.1/mtk_lock_debug_off.patch"
+
     - name: Add Tmpfs Support
       shell: bash
       run: |

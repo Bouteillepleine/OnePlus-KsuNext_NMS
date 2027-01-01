@@ -1,0 +1,25 @@
+--- a/vendor/oplus/kernel/synchronize/oplus_locking.c
++++ b/vendor/oplus/kernel/synchronize/oplus_locking.c
+@@ -808,7 +808,7 @@
+ 		size_t count, loff_t *ppos)
+ {
+ 	char buffer[8];
+-	int err;
++	int err, on;
+ 
+ 	memset(buffer, 0, sizeof(buffer));
+ 
+@@ -819,9 +819,12 @@
+ 		return -EFAULT;
+ 
+ 	buffer[count] = '\0';
+-	err = kstrtoint(strstrip(buffer), 10, &debug_enable_flag);
++	err = kstrtoint(strstrip(buffer), 10, &on);
+ 	if (err)
+ 		return err;
++	/* The phones lay out oplus_task_struct differently, recording would overwrite it. */
++	if (on)
++		return -EOPNOTSUPP;
+ 
+ 	if(debug_enable_flag) {
+ 		if(init_done)
