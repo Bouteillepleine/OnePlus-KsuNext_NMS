@@ -104,6 +104,8 @@ OnePlus 16（6.18 内核）的测试内核已就绪。它还没有在真机上�
 
 ## 安装
 
+国行一加，系统是 ColorOS 17？[请先检查 fastboot](#bootloader-未经批准的-coloros-17-国行机型)。
+
 前提：已解锁 Bootloader、已备份原厂 `boot.img`、已安装 [Kernel Flasher](https://github.com/fatalcoder524/KernelFlasher/releases)。
 
 1. 从 [最新 Release](https://github.com/Bouteillepleine/OnePlus-KsuNext_NMS/releases/latest) 下载与你的**机型与内核版本（`uname -r`）完全对应**的内核 ZIP，以及一个 KernelSU Next 管理器 APK。
@@ -112,6 +114,23 @@ OnePlus 16（6.18 内核）的测试内核已就绪。它还没有在真机上�
 4. 重启。
 
 KernelSU Next 只通过元模块（metamodule）挂载模块。未安装元模块时 root 照常可用，但模块放在 `system/` 下的文件不会被挂载。请安装一个元模块：NoMount Suite 或其他任意一个。
+
+### Bootloader 未经批准的 ColorOS 17 国行机型
+
+ColorOS 17 会阻止国行机型进入 fastboot，除非 Bootloader 是经一加官方批准解锁的。刷入国际版、欧版或印度版固件也一样。非国行机型不受影响。
+
+受影响机型：OnePlus 11、12、13、13T、Ace 3、Ace 3V、Ace 3 Pro、Ace 5、Ace 5 Pro、Pad Pro、Pad 2 Pro。
+
+没有 fastboot，内核无法启动时就无法刷回原厂 `boot.img`。刷入内核前：
+
+1. **检查：** 执行 `adb reboot bootloader`。停留在 fastboot 界面则无需处理；手机自动重启则继续。
+2. **获取旧版 Bootloader：** 按系统设置中显示的型号，从其最后一版 ColorOS 16 或 OxygenOS 16 固件中提取 `abl.img`，方法见[指南](https://github.com/yashaswee-exe/AndroidGuides/wiki/Fixing-bootloader-on-ColorOS17)。其他型号的 `abl` 可能导致变砖。
+3. **刷入：** 依次执行 `adb reboot fastboot`、`fastboot flash abl abl.img`、`fastboot reboot`。已 root 且没有电脑时，可用指南的 Option 2，但不要重命名文件。
+4. **再次检查：** 重复第 1 步，然后刷入内核。
+
+只需刷入 `abl`，不需要 `engineering_cdt`。每次系统更新后都要重做。国行 Ace 5 Racing 和 Pad（OPD2407）同样受限，但此方法对它们无效。
+
+我们只检查了固件文件，尚未在真机上测试。是否有效，请告诉我们。
 
 ### Play Integrity 与内核名称
 
