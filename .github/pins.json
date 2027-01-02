@@ -1,7 +1,7 @@
 {
   "ksu": {
     "ref": "dev",
-    "sha": "20a76a1a9a4fd21ddb5b49f89079badc8da3a7ba"
+    "sha": "d96b5ca0d0199daab96f41f2935467add00a40a1"
   },
   "susfs": {
     "gki-android12-5.10": "f04b9e96ff82dad507406146abe8435c5fc9d11b",
